@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "macros.html" import money, settings_btn %}
+{% block page_title %}ورديات الكاشير{% endblock %}
+{% block page_settings %}{{ settings_btn('pos') }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+    <div class="col-md-5">
+        <div class="card p-4">
+            {% if shift %}
+            <h5 class="text-success"><i class="fas fa-door-open"></i> وردية مفتوحة</h5>
+            <p>بدأت: {{ shift.opened_at[:16] }}</p>
+            <p>رصيد الافتتاح: {{ money(shift.opening_balance) }}</p>
+            <hr>
+            <label>النقد الفعلي في الدرج</label>
+            <input type="number" id="actual-cash" class="form-control mb-3" placeholder="0">
+            <button type="button" class="btn btn-danger w-100" id="btn-close-shift">إغلاق الوردية</button>
+            {% else %}
+            <h5><i class="fas fa-door-closed"></i> فتح وردية جديدة</h5>
+            <label>رصيد الافتتاح (نقد في الدرج)</label>
+            <input type="number" id="opening-balance" class="form-control mb-3" value="0">
+            <button type="button" class="btn btn-success w-100" id="btn-open-shift">فتح الوردية</button>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card p-3">
+            <h5>آخر الورديات المغلقة</h5>
+            <table class="table table-sm">
+                <thead><tr><th>التاريخ</th><th>مبيعات</th><th>متوقع</th><th>فعلي</th><th>الفرق</th></tr></thead>
+                <tbody>
+                {% for s in closed_shifts %}
+                <tr>
+                    <td>{{ s.closed_at[:16] if s.closed_at else '' }}</td>
+                    <td>{{ money(s.total_sales or 0) }}</td>
+                    <td>{{ money(s.expected_cash or 0) }}</td>
+                    <td>{{ money(s.actual_cash or 0) }}</td>
+                    <td class="{{ 'text-danger' if (s.difference or 0) < 0 else 'text-success' }}">{{ money(s.difference or 0) }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-muted">لا توجد ورديات</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+$('#btn-open-shift').on('click', function() {
+    $.ajax({ url:'/api/shift/open', method:'POST', contentType:'application/json',
+        data: JSON.stringify({ opening_balance: parseFloat($('#opening-balance').val())||0 }),
+        success: function(){ location.reload(); }
+    });
+});
+$('#btn-close-shift').on('click', function() {
+    $.ajax({ url:'/api/shift/close', method:'POST', contentType:'application/json',
+        data: JSON.stringify({ actual_cash: parseFloat($('#actual-cash').val())||0 }),
+        success: function(){ location.reload(); },
+        error: function(x){ alert(x.responseJSON?.error||'خطأ'); }
+    });
+});
+</script>
+{% endblock %}

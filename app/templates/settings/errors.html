@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block page_title %}الأعطال{% endblock %}
+{% block content %}
+<div class="card"><table class="table mb-0"><thead><tr><th>التاريخ</th><th>المستوى</th><th>الرسالة</th><th>الحالة</th><th></th></tr></thead>
+<tbody>{% for e in errors_list %}<tr class="{{ '' if e.resolved else 'table-danger' }}"><td>{{ e.created_at[:16] }}</td><td>{{ e.level }}</td><td>{{ e.message[:100] }}</td><td>{{ 'تم' if e.resolved else 'مفتوح' }}</td>
+<td>{% if not e.resolved %}<form method="post" action="{{ url_for('settings.resolve_error', error_id=e.id) }}"><button class="btn btn-sm btn-success">تم الإصلاح</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

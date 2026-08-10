@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block page_title %}التحديثات{% endblock %}
+{% block content %}
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h5><i class="fas fa-info-circle"></i> الإصدار الحالي</h5>
+            <p class="mb-1">النسخة: <strong>{{ app_version }}</strong></p>
+            <p class="mb-3">البناء: <strong>{{ app_build }}</strong></p>
+            <div class="alert alert-{{ 'info' if check.available else 'success' }}">
+                {{ check.message }}
+            </div>
+            {% if check.available %}
+            <p><strong>الإصدار الجديد:</strong> {{ check.remote_version }}</p>
+            {% if check.notes %}<p class="text-muted">{{ check.notes }}</p>{% endif %}
+            {% endif %}
+            <form method="post" action="{{ url_for('settings.updates_check') }}" class="d-inline">
+                <button class="btn btn-primary"><i class="fas fa-sync"></i> فحص التحديثات</button>
+            </form>
+            {% if check.available %}
+            <form method="post" action="{{ url_for('settings.updates_download') }}" class="d-inline">
+                <button class="btn btn-success"><i class="fas fa-download"></i> تنزيل التحديث</button>
+            </form>
+            {% endif %}
+            {% if info.pending_file %}
+            <form method="post" action="{{ url_for('settings.updates_apply') }}" data-confirm="سيتم إعادة تشغيل البرنامج. البيانات في مجلد data/ لن تُمس">
+                <button class="btn btn-warning"><i class="fas fa-arrow-up"></i> تطبيق التحديث (v{{ info.pending_version }})</button>
+            </form>
+            {% endif %}
+        </div>
+
+        <div class="card p-4 mt-3">
+            <h5><i class="fas fa-file-upload"></i> تحديث من ملف (بدون إنترنت)</h5>
+            <p class="small text-muted">
+                أسهل طريقة للتحديث: تسلّم ملف <code>.exe</code> الجديد (عبر فلاشة مثلاً)، اختره هنا،
+                وسيقوم البرنامج تلقائياً بأخذ نسخة احتياطية ثم استبدال نفسه بالنسخة الجديدة
+                <strong>مع الحفاظ الكامل على كل بياناتك</strong> — لا حاجة لأي رابط إنترنت.
+            </p>
+            <form method="post" action="{{ url_for('settings.updates_apply_from_file') }}"
+                  enctype="multipart/form-data"
+                  data-confirm="سيتم أخذ نسخة احتياطية وإعادة تشغيل البرنامج بالإصدار الجديد. متابعة؟">
+                <input type="file" name="update_file" accept=".exe" class="form-control mb-2" required>
+                <button class="btn btn-warning w-100"><i class="fas fa-arrow-up"></i> تطبيق التحديث من الملف</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h5><i class="fas fa-shield-alt"></i> كيف يعمل التحديث؟</h5>
+            <ol class="small text-muted">
+                <li>عند فتح البرنامج يفحص ملف <code>version.json</code> على الإنترنت</li>
+                <li>إذا وُجد إصدار أحدث → يظهر تنبيه بضغطة واحدة</li>
+                <li>التنزيل يحفظ الملف الجديد في مجلد <code>updates/</code></li>
+                <li>عند التطبيق: يُستبدَل البرنامج فقط — <strong>مجلد data/ يبقى كما هو</strong></li>
+                <li>لا حاجة لحذف التطبيق أو فقدان البيانات</li>
+            </ol>
+            <hr>
+            <h6>رابط التثبيت / التحديث</h6>
+            <p class="small">ضع هذا الرابط للمستخدمين:</p>
+            <code>{{ check.installer_url or check.download_url or 'يُعدّ من الإعدادات > update_check_url' }}</code>
+            <hr>
+            <form method="post" action="{{ url_for('settings.save') }}">
+                <input type="hidden" name="category" value="sync">
+                <label class="small">رابط فحص التحديث (version.json)</label>
+                <input type="url" name="update_check_url" class="form-control mb-2" value="{{ info.update_url }}">
+                <button class="btn btn-sm btn-outline-primary">حفظ الرابط</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

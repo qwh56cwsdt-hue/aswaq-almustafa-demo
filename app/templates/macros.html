@@ -1,0 +1,13 @@
+{% macro settings_btn(page) %}
+<a href="{{ url_for('settings.page_settings', page_name=page) }}" class="settings-btn" title="إعدادات">
+    <i class="fas fa-cog"></i>
+</a>
+{% endmacro %}
+
+{% macro money(amount) %}
+{{ "{:,.0f}".format(amount|float) }} {{ currency }}
+{% endmacro %}
+
+{% macro pdf_btn(url) %}
+<a href="{{ url }}" class="btn btn-outline-danger no-print" title="تحميل PDF"><i class="fas fa-file-pdf"></i> تحميل PDF</a>
+{% endmacro %}

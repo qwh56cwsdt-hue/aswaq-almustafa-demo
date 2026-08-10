@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}الكاشير - {{ store_name }}{% endblock %}
+{% block body_class %}pos-page{% endblock %}
+{% block page_title %}نقطة البيع{% endblock %}
+{% block page_settings %}
+<a href="{{ url_for('settings.page_settings', page_name='pos') }}" class="settings-btn" title="إعدادات الكاشير">
+    <i class="fas fa-cog"></i>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="pos-layout">
+    <div class="pos-cart-panel card p-3">
+        <div class="pos-mode-toggle">
+            <button type="button" class="btn btn-outline-success active-retail" id="btn-mode-retail">
+                الوضع: مفرد
+            </button>
+            <button type="button" class="btn btn-outline-primary" id="btn-mode-wholesale">
+                الوضع: جملة
+            </button>
+        </div>
+        <div class="mb-3">
+            <input type="text" id="barcode-input" class="barcode-input" placeholder="امسح الباركود أو ابحث..." autofocus autocomplete="off">
+            <div class="search-box mt-2">
+                <div id="search-results" class="search-results"></div>
+            </div>
+        </div>
+
+        {% if quick_keys %}
+        <div class="quick-keys mb-3">
+            {% for k in quick_keys %}
+            <button type="button" class="quick-key-btn" data-product-id="{{ k.product_id }}"
+                    data-name="{{ k.name }}" data-price="{{ k.sell_price }}" data-stock="{{ k.stock }}"
+                    data-wholesale-price="{{ k.wholesale_price or 0 }}" data-pack-qty="{{ k.pack_qty or 1 }}">
+                {{ k.label or k.name[:12] }}
+            </button>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="pos-cart-table">
+            <table class="table table-sm" id="cart-table">
+                <thead>
+                    <tr><th>المادة</th><th>الكمية</th><th>السعر</th><th>المجموع</th><th></th></tr>
+                </thead>
+                <tbody id="cart-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="pos-summary-panel">
+        <div class="card p-3">
+            <div class="search-box mb-2">
+                <input type="text" id="customer-search" class="form-control" placeholder="اسم الزبون (اختياري للنقد، اكتبه للدين)...">
+                <div id="customer-results" class="search-results"></div>
+            </div>
+            <input type="hidden" id="customer-id">
+            <div id="selected-customer" class="small text-muted mb-2"></div>
+
+            <div class="pos-discount-row mb-2">
+                <div>
+                    <label class="form-label small">خصم</label>
+                    <input type="number" id="discount" class="form-control" value="0" min="0">
+                </div>
+                <div>
+                    <label class="form-label small">إضافة</label>
+                    <input type="number" id="surcharge" class="form-control" value="0" min="0">
+                </div>
+            </div>
+
+            <div class="total-display" id="total-display">0 د.ع</div>
+
+            <div class="pos-actions mt-3">
+                <button type="button" class="btn btn-success btn-lg" id="btn-cash" title="F1">
+                    <i class="fas fa-money-bill"></i> نقد (F1)
+                </button>
+                <button type="button" class="btn btn-danger btn-lg" id="btn-debt" title="F2">
+                    <i class="fas fa-hand-holding-usd"></i> دين (F2)
+                </button>
+                <button type="button" class="btn btn-outline-success" id="btn-cash-print">
+                    <i class="fas fa-print"></i> نقد وطباعة
+                </button>
+                <button type="button" class="btn btn-outline-danger" id="btn-debt-print">
+                    <i class="fas fa-print"></i> دين وطباعة
+                </button>
+                <button type="button" class="btn btn-secondary" id="btn-hold" title="F3">
+                    <i class="fas fa-pause"></i> تعليق (F3)
+                </button>
+                <button type="button" class="btn btn-outline-danger" id="btn-clear">
+                    <i class="fas fa-trash"></i> مسح
+                </button>
+            </div>
+        </div>
+
+        {% if held_sales %}
+        <div class="card p-2">
+            <h6 class="mb-2"><i class="fas fa-pause-circle"></i> فواتير معلّقة</h6>
+            {% for h in held_sales[:5] %}
+            <button type="button" class="btn btn-sm btn-outline-secondary w-100 mb-1 btn-restore-held d-flex justify-content-between" data-id="{{ h.id }}">
+                <span>#{{ h.id }} - {{ h.created_at[:16] }}</span>
+                <strong>{{ '{:,.0f}'.format(h.total) }} د.ع</strong>
+            </button>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if not shift %}
+        <div class="alert alert-warning">
+            <i class="fas fa-exclamation-triangle"></i> لا توجد وردية مفتوحة.
+            <a href="{{ url_for('pos.shift_page') }}">افتح وردية</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+window.POS_CONFIG = {
+    storeName: {{ store_name|tojson }},
+    receiptFooter: {{ settings_dict.get('receipt_footer', '')|tojson }},
+    receiptHeader: {{ settings_dict.get('receipt_header', '')|tojson }},
+    storePhone: {{ settings_dict.get('store_phone', '')|tojson }},
+    receiptWidthMm: {{ settings_dict.get('receipt_width_mm', '80')|tojson }},
+    receiptShowCashier: {{ (settings_dict.get('receipt_show_cashier', '1') == '1')|tojson }},
+    cashierName: {{ (current_user.full_name or current_user.username)|tojson }}
+};
+</script>
+<script src="{{ url_for('static', filename='js/pos.js') }}"></script>
+{% endblock %}

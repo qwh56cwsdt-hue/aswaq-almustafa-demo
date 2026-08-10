@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block page_title %}تعديل أسعار جماعي{% endblock %}
+{% block content %}
+<div class="card p-4" style="max-width:500px">
+    <form method="post" data-confirm="تأكيد تعديل الأسعار؟">
+        <div class="mb-3"><label>نوع التعديل</label>
+            <select name="change_type" class="form-select"><option value="percent">نسبة مئوية %</option><option value="fixed">مبلغ ثابت</option></select>
+        </div>
+        <div class="mb-3"><label>القيمة (+ للزيادة، - للنقصان)</label><input type="number" name="value" class="form-control" step="0.01" required></div>
+        <div class="mb-3"><label>الهدف</label>
+            <select name="target" class="form-select"><option value="sell">سعر البيع</option><option value="purchase">سعر الشراء</option><option value="both">الاثنان</option></select>
+        </div>
+        <div class="mb-3"><label>التصنيف (اختياري)</label>
+            <select name="category_id" class="form-select"><option value="">كل المنتجات</option>
+            {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select>
+        </div>
+        <button type="submit" class="btn btn-warning">تطبيق</button>
+    </form>
+</div>
+{% endblock %}

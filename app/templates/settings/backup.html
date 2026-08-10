@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block page_title %}النسخ الاحتياطي{% endblock %}
+{% block content %}
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h5>حالة قاعدة البيانات</h5>
+            <p class="{{ 'text-success' if db_ok else 'text-danger' }}"><i class="fas {{ 'fa-check-circle' if db_ok else 'fa-exclamation-triangle' }}"></i> {{ db_result }}</p>
+            <p class="text-muted small">آخر نسخة تلقائية: {{ last_auto[:16] if last_auto else 'لم تُنشأ بعد' }}</p>
+            <p class="text-muted small">النظام يأخذ نسخة احتياطية تلقائية سليمة كل 15 دقيقة وعند إغلاق البرنامج، ويحتفظ بآخر {{ 200 }} نسخة تلقائياً (~يومين). كل عملية بيع تُحفظ فوراً على القرص لحظة حدوثها بغض النظر عن هذه النسخ - النسخ الاحتياطي حماية إضافية من كوارث القرص فقط.</p>
+            <form method="post" action="{{ url_for('settings.create_backup_action') }}" class="mb-2"><button class="btn btn-primary w-100"><i class="fas fa-shield-alt"></i> نسخ احتياطي الآن</button></form>
+            <form method="post" action="{{ url_for('settings.export_portable') }}"><button class="btn btn-success w-100"><i class="fas fa-laptop"></i> تصدير حزمة النقل (للابتوب الآخر)</button></form>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h5>استعادة نسخة من ملف</h5>
+            <form method="post" action="{{ url_for('settings.restore_backup_action') }}" enctype="multipart/form-data" data-confirm="سيتم استبدال البيانات الحالية بالنسخة المرفوعة. هل أنت متأكد؟">
+                <input type="file" name="backup_file" class="form-control mb-2" accept=".zip" required>
+                <button class="btn btn-warning w-100">استعادة</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="card p-3">
+            <h6>النسخ المحفوظة محلياً ({{ backups|length }})</h6>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>الاسم</th><th>الحجم</th><th></th></tr></thead>
+                <tbody>
+                {% for b in backups %}
+                <tr>
+                    <td>{{ b.name }}</td>
+                    <td>{{ (b.stat().st_size / 1024)|round(1) }} KB</td>
+                    <td>
+                        <form method="post" action="{{ url_for('settings.restore_local_backup') }}" class="d-inline" data-confirm="استعادة هذه النسخة؟ سيتم استبدال البيانات الحالية.">
+                            <input type="hidden" name="filename" value="{{ b.name }}">
+                            <button class="btn btn-sm btn-outline-warning"><i class="fas fa-undo"></i> استعادة</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3" class="text-muted text-center py-3">لا يوجد نسخ بعد</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

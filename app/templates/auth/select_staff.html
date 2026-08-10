@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block auth_content %}
+<div class="login-page">
+    <div class="login-card" style="max-width:520px">
+        <div class="text-center mb-4">
+            <i class="fas fa-users fa-3x text-primary"></i>
+            <h2>من يعمل الآن؟</h2>
+            <p class="text-muted mb-0">اختر اسمك ثم أدخل رمزك (الافتراضي 1234)</p>
+        </div>
+        <div class="row g-2">
+            {% for u in staff %}
+            <div class="col-6">
+                <button type="button" class="btn btn-outline-primary w-100 py-3 fw-bold staff-pick-btn"
+                        data-user-id="{{ u.id }}"
+                        data-user-name="{{ u.full_name or u.username }}">
+                    {{ u.full_name or u.username }}
+                    {% if u.role == 'admin' %}<br><small class="text-muted">مدير</small>{% endif %}
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="text-center mt-3">
+            <a href="{{ url_for('auth.logout') }}" class="text-muted small">رجوع لتسجيل الدخول</a>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="staffPinModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="{{ url_for('auth.select_staff') }}" class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">أدخل الرمز — <span id="pinUserName"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" name="user_id" id="pinUserId">
+        <label class="form-label">رمز الدخول</label>
+        <input type="password" name="pin" id="pinInput" class="form-control form-control-lg text-center"
+               inputmode="numeric" pattern="[0-9]*" maxlength="8" required autocomplete="off">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+        <button type="submit" class="btn btn-primary">دخول</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.staff-pick-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        document.getElementById('pinUserId').value = this.dataset.userId;
+        document.getElementById('pinUserName').textContent = this.dataset.userName;
+        document.getElementById('pinInput').value = '';
+        var modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('staffPinModal'));
+        modal.show();
+        setTimeout(function() { document.getElementById('pinInput').focus(); }, 300);
+    });
+});
+</script>
+{% endblock %}

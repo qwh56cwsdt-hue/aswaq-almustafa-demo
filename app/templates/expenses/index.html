@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "macros.html" import money %}
+{% block page_title %}المصاريف{% endblock %}
+{% block content %}
+<div class="d-flex gap-2 mb-3">
+    <a href="{{ url_for('expenses.add') }}" class="btn btn-primary"><i class="fas fa-plus"></i> مصروف جديد</a>
+    <a href="?period=daily" class="btn btn-outline-secondary">يومي</a>
+    <a href="?period=weekly" class="btn btn-outline-secondary">أسبوعي</a>
+    <a href="?period=monthly" class="btn btn-outline-secondary">شهري</a>
+</div>
+<div class="card stat-card mb-3"><div class="value text-danger">{{ money(total.t) }}</div><div class="label">إجمالي المصاريف</div></div>
+<div class="card"><table class="table mb-0"><thead><tr><th>التاريخ</th><th>التصنيف</th><th>المبلغ</th><th>الوصف</th><th>بواسطة</th></tr></thead>
+<tbody>{% for e in expenses %}<tr><td>{{ e.created_at[:16] }}</td><td>{{ e.category }}</td><td>{{ money(e.amount) }}</td><td>{{ e.description or '' }}</td><td>{{ e.full_name or '' }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

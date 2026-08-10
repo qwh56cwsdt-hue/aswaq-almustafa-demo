@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block page_title %}التصنيفات{% endblock %}
+{% block content %}
+<div class="row g-3">
+    <div class="col-md-4"><div class="card p-3">
+        <form method="post"><input type="text" name="name" class="form-control mb-2" placeholder="اسم التصنيف" required>
+        <button class="btn btn-primary w-100">إضافة</button></form>
+    </div></div>
+    <div class="col-md-8"><div class="card p-3">
+        <ul class="list-group">{% for c in categories %}<li class="list-group-item">{{ c.name }}</li>{% endfor %}</ul>
+    </div></div>
+</div>
+{% endblock %}

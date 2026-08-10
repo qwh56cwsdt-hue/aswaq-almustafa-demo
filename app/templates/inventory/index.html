@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "macros.html" import settings_btn, money %}
+{% block page_title %}المخزون{% endblock %}
+{% block page_settings %}{{ settings_btn('inventory') }}{% endblock %}
+{% block content %}
+<div class="d-flex gap-2 mb-3">
+    <form method="get" class="d-flex gap-2 flex-grow-1">
+        <input type="text" name="q" class="form-control" placeholder="بحث..." value="{{ q }}">
+        <select name="filter" class="form-select" style="max-width:160px">
+            <option value="">الكل</option>
+            <option value="low" {% if filter_type=='low' %}selected{% endif %}>نواقص</option>
+            <option value="expiry" {% if filter_type=='expiry' %}selected{% endif %}>قريبة الانتهاء</option>
+            <option value="dead" {% if filter_type=='dead' %}selected{% endif %}>راكدة</option>
+            <option value="negative" {% if filter_type=='negative' %}selected{% endif %}>كميات سالبة (خطأ)</option>
+        </select>
+        <button class="btn btn-outline-primary">بحث</button>
+    </form>
+    <a href="{{ url_for('inventory.audit') }}" class="btn btn-info">حركة المخزون</a>
+    <a href="{{ url_for('inventory.wastage') }}" class="btn btn-danger">تلف/فاقد</a>
+    <a href="{{ url_for('inventory.index_pdf', **request.args) }}" class="btn btn-outline-danger"><i class="fas fa-file-pdf"></i> PDF</a>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="card stat-card"><div class="value">{{ totals.count }}</div><div class="label">عدد الأصناف</div></div></div>
+    <div class="col-md-4"><div class="card stat-card"><div class="value">{{ money(totals.total_value) }}</div><div class="label">قيمة المخزون (شراء)</div></div></div>
+    <div class="col-md-4"><div class="card stat-card"><div class="value">{{ money(totals.retail_value) }}</div><div class="label">قيمة البيع</div></div></div>
+</div>
+<div class="card"><table class="table mb-0">
+    <thead><tr><th>الاسم</th><th>باركود</th><th>مخزون</th><th>قيمة</th><th>تعديل</th><th></th></tr></thead>
+    <tbody>{% for p in products %}
+    <tr class="{% if p.stock < 0 %}table-danger{% elif p.stock <= p.alert_level %}row-low-stock{% endif %}">
+        <td>{{ p.name }}</td><td>{{ p.barcode or '-' }}</td><td>{{ p.stock }}</td><td>{{ money(p.stock_value) }}</td>
+        <td><form method="post" action="{{ url_for('inventory.adjust', product_id=p.id) }}" class="d-flex gap-1">
+            <input type="number" name="new_stock" value="{{ p.stock }}" class="form-control form-control-sm" style="width:80px">
+            <button class="btn btn-sm btn-outline-primary">✓</button></form></td>
+        <td>
+            <form method="post" action="{{ url_for('products.delete', product_id=p.id) }}" data-confirm="نقل &quot;{{ p.name }}&quot; إلى سلة المحذوفات؟">
+                <button class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+            </form>
+        </td>
+    </tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

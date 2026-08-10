@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "macros.html" import money %}
+{% block page_title %}فواتير مستحقة التسديد{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+    <div class="kpi-card kpi-red" style="max-width:320px">
+        <div class="kpi-label">إجمالي المستحق</div>
+        <div class="kpi-value">{{ money(total_due) }}</div>
+    </div>
+    <a href="{{ url_for('reports.due_invoices_pdf') }}" class="btn btn-outline-danger"><i class="fas fa-file-pdf"></i> تحميل PDF</a>
+</div>
+<div class="card">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>الزبون</th><th>الفاتورة</th><th>الهاتف</th><th>الإجمالي</th><th>مدفوع</th><th>المتبقي</th><th>الاستحقاق</th><th></th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+        <tr>
+            <td><a href="{{ url_for('customers.detail', customer_id=r.id) }}">{{ r.name }}</a></td>
+            <td>{{ r.invoice_number or r.invoice_id or '-' }}</td>
+            <td>{{ r.phone or '-' }}</td>
+            <td>{{ money(r.total_amount) }}</td>
+            <td>{{ money(r.paid_amount) }}</td>
+            <td class="text-danger">{{ money(r.remaining) }}</td>
+            <td>{{ r.due_date or '-' }}</td>
+            <td class="text-nowrap">
+                {% if r.invoice_number or r.invoice_id %}
+                <button type="button" class="btn btn-sm btn-outline-primary" data-view-invoice="{{ r.invoice_number or r.invoice_id }}" title="عرض الفاتورة">
+                    <i class="fas fa-eye"></i>
+                </button>
+                {% endif %}
+                <a href="{{ url_for('customers.detail', customer_id=r.id) }}" class="btn btn-sm btn-outline-success">تسديد</a>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">لا توجد فواتير مستحقة</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

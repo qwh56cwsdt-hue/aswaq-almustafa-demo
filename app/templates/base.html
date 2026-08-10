@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="{{ settings_dict.get('theme', 'light') if settings_dict is defined else 'light' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ store_name }}{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% if demo_mode %}
+<div class="demo-banner" role="status">
+    نسخة تجريبية أونلاين — البيانات للتجربة فقط وقد تُصفَّر عند إعادة التشغيل
+</div>
+{% endif %}
+{% if current_user and session.get('staff_selected') %}
+<div class="app-wrapper">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <i class="fas fa-store"></i>
+            <span>{{ store_name }}</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('pos.index') }}" class="nav-link {% if request.endpoint and 'pos' in request.endpoint %}active{% endif %}">
+                <i class="fas fa-cash-register"></i> الكاشير
+            </a>
+            <a href="{{ url_for('main.dashboard') }}" class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+                <i class="fas fa-home"></i> الرئيسية
+            </a>
+            <a href="{{ url_for('products.index') }}" class="nav-link">
+                <i class="fas fa-box"></i> المنتجات
+            </a>
+            <a href="{{ url_for('customers.index') }}" class="nav-link">
+                <i class="fas fa-users"></i> الزبائن / الديون
+            </a>
+            <a href="{{ url_for('purchases.index') }}" class="nav-link">
+                <i class="fas fa-truck"></i> المشتريات
+            </a>
+            <a href="{{ url_for('inventory.index') }}" class="nav-link">
+                <i class="fas fa-warehouse"></i> المخزون / الجرد
+            </a>
+            <a href="{{ url_for('inventory.receive_page') }}" class="nav-link">
+                <i class="fas fa-dolly"></i> استلام بضاعة
+            </a>
+
+            <div class="nav-section-label">المالية والتقارير</div>
+            <a href="{{ url_for('reports.index') }}" class="nav-link">
+                <i class="fas fa-chart-bar"></i> التقارير
+            </a>
+            <a href="{{ url_for('finance.index') }}" class="nav-link {% if request.endpoint and 'finance' in request.endpoint %}active{% endif %}">
+                <i class="fas fa-coins"></i> الحسابات والمالية
+            </a>
+            <a href="{{ url_for('expenses.index') }}" class="nav-link">
+                <i class="fas fa-money-bill-wave"></i> المصاريف
+            </a>
+            {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('finance.capital') }}" class="nav-link">
+                <i class="fas fa-piggy-bank"></i> إضافة أموال
+            </a>
+            {% endif %}
+
+            <div class="nav-section-label">الموظفين</div>
+            <a href="{{ url_for('employees.attendance') }}" class="nav-link">
+                <i class="fas fa-user-clock"></i> الحضور
+            </a>
+            {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('employees.index') }}" class="nav-link">
+                <i class="fas fa-id-badge"></i> الموظفين
+            </a>
+            {% endif %}
+
+            <div class="nav-section-label">الرواتب</div>
+            {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('employees.salaries') }}" class="nav-link nav-link-highlight {% if request.endpoint == 'employees.salaries' %}active{% endif %}">
+                <i class="fas fa-money-check-alt"></i> رواتب الموظفين
+            </a>
+            {% endif %}
+
+            <div class="nav-section-label">النظام</div>
+            <a href="{{ url_for('settings.index') }}" class="nav-link">
+                <i class="fas fa-cog"></i> الإعدادات
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="d-flex flex-column gap-1 w-100">
+                <span class="small">{{ current_user.full_name or current_user.username }}</span>
+                <div class="d-flex flex-wrap gap-1">
+                    <button type="button" class="btn btn-sm btn-outline-light" data-bs-toggle="modal" data-bs-target="#switchUserModal" title="تبديل المستخدم">
+                        <i class="fas fa-exchange-alt"></i> تبديل
+                    </button>
+                    <a href="{{ url_for('auth.change_pin') }}" class="btn btn-sm btn-outline-light" title="تغيير رمزي">
+                        <i class="fas fa-key"></i>
+                    </a>
+                    <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-light">خروج</a>
+                </div>
+            </div>
+        </div>
+    </aside>
+    <main class="main-content">
+        <header class="top-bar">
+            <button class="btn btn-link sidebar-toggle d-md-none" onclick="document.getElementById('sidebar').classList.toggle('show')">
+                <i class="fas fa-bars"></i>
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm page-back-btn" id="page-back-btn" title="رجوع">
+                <i class="fas fa-arrow-right"></i> رجوع
+            </button>
+            <h1 class="page-title">{% block page_title %}{% endblock %}</h1>
+            <div class="top-actions">
+                {% block page_settings %}{% endblock %}
+                <span id="update-badge" style="display:none"><a href="{{ url_for('settings.updates_page') }}" class="btn btn-sm btn-warning"><i class="fas fa-arrow-up"></i> تحديث</a></span>
+                <span class="text-muted small">{{ now.strftime('%Y-%m-%d %H:%M') }}</span>
+            </div>
+        </header>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-messages">
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+        <div class="content-area">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+</div>
+{% else %}
+{% block auth_content %}{% endblock %}
+{% endif %}
+
+{% if current_user and session.get('staff_selected') %}
+<div class="modal fade" id="switchUserModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-exchange-alt"></i> تبديل المستخدم</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small mb-3">اختر الاسم ثم أدخل رمزه (الافتراضي للجميع: 1234)</p>
+        <div class="row g-2 mb-3">
+          {% for u in switch_staff %}
+          <div class="col-6">
+            <button type="button" class="btn btn-outline-primary w-100 switch-pick-btn {% if current_user.id == u.id %}active{% endif %}"
+                    data-user-id="{{ u.id }}" data-user-name="{{ u.full_name or u.username }}">
+              {{ u.full_name or u.username }}
+              {% if u.role == 'admin' %}<br><small>مدير</small>{% endif %}
+            </button>
+          </div>
+          {% endfor %}
+        </div>
+        <form method="post" action="{{ url_for('auth.switch_user') }}" id="switchUserForm">
+          <input type="hidden" name="user_id" id="switchUserId">
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <label class="form-label">رمز الدخول</label>
+          <input type="password" name="pin" id="switchPinInput" class="form-control form-control-lg text-center"
+                 inputmode="numeric" pattern="[0-9]*" maxlength="8" required autocomplete="off" disabled>
+          <button type="submit" class="btn btn-primary w-100 mt-3" id="switchSubmitBtn" disabled>تأكيد التبديل</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.switch-pick-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.switch-pick-btn').forEach(function(b) { b.classList.remove('active'); });
+            this.classList.add('active');
+            document.getElementById('switchUserId').value = this.dataset.userId;
+            var pin = document.getElementById('switchPinInput');
+            pin.disabled = false;
+            pin.value = '';
+            pin.focus();
+            document.getElementById('switchSubmitBtn').disabled = false;
+        });
+    });
+});
+</script>
+{% endif %}
+
+<script src="{{ url_for('static', filename='vendor/jquery/jquery.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>
+

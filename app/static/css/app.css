@@ -1,0 +1,368 @@
+:root {
+    --primary: #1a7f4e;
+    --primary-dark: #145c39;
+    --sidebar-width: 240px;
+    --bg: #f4f6f9;
+    --card-bg: #fff;
+    --text: #1a1a2e;
+    --border: #dee2e6;
+    --danger-row: #ffe0e0;
+    --warning-row: #fff3cd;
+}
+
+[data-theme="dark"] {
+    --bg: #1a1a2e;
+    --card-bg: #16213e;
+    --text: #eee;
+    --border: #333;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    direction: rtl;
+}
+
+.demo-banner {
+    background: #0f5132;
+    color: #d1e7dd;
+    text-align: center;
+    padding: 0.45rem 0.75rem;
+    font-size: 0.85rem;
+    position: sticky;
+    top: 0;
+    z-index: 1100;
+}
+
+.app-wrapper { display: flex; min-height: 100vh; }
+
+.sidebar {
+    width: var(--sidebar-width);
+    background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; right: 0; bottom: 0;
+    z-index: 1000;
+    transition: transform 0.3s;
+}
+
+.sidebar-brand {
+    padding: 1.25rem;
+    font-size: 1.1rem;
+    font-weight: bold;
+    border-bottom: 1px solid rgba(255,255,255,0.15);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.sidebar-nav { flex: 1; padding: 0.5rem 0; overflow-y: auto; }
+
+.sidebar-nav .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1.25rem;
+    color: rgba(255,255,255,0.85);
+    text-decoration: none;
+    transition: background 0.2s;
+}
+
+.sidebar-nav .nav-link:hover,
+.sidebar-nav .nav-link.active {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+}
+
+.sidebar-nav .nav-section-label {
+    padding: 0.9rem 1.25rem 0.25rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.5px;
+    color: rgba(255,255,255,0.45);
+    text-transform: uppercase;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    margin-top: 0.25rem;
+}
+
+.sidebar-nav .nav-link.nav-link-highlight {
+    background: rgba(255, 193, 7, 0.15);
+    border-right: 3px solid #ffc107;
+}
+
+.sidebar-footer {
+    padding: 1rem;
+    border-top: 1px solid rgba(255,255,255,0.15);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+}
+
+.main-content {
+    margin-right: var(--sidebar-width);
+    flex: 1;
+    min-height: 100vh;
+}
+
+.top-bar {
+    background: var(--card-bg);
+    padding: 0.75rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.page-title { margin: 0; font-size: 1.25rem; flex: 1; }
+
+.page-back-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.top-actions { display: flex; align-items: center; gap: 0.75rem; }
+
+.content-area { padding: 1.5rem; }
+
+.settings-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.settings-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+.card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.stat-card {
+    padding: 1.25rem;
+    text-align: center;
+}
+
+.stat-card .value { font-size: 1.75rem; font-weight: bold; color: var(--primary); }
+.stat-card .label { color: #888; font-size: 0.9rem; }
+
+.login-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+}
+
+.login-card {
+    background: #fff;
+    padding: 2.5rem;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+
+.row-low-stock { background: var(--danger-row) !important; }
+.row-expiry { background: var(--warning-row) !important; }
+
+/* POS Styles */
+.pos-layout { display: grid; grid-template-columns: 1fr 380px; gap: 1rem; height: calc(100vh - 120px); }
+.pos-cart-panel { display: flex; flex-direction: column; overflow: hidden; }
+.pos-cart-table { flex: 1; overflow-y: auto; }
+.pos-summary-panel { display: flex; flex-direction: column; gap: 0.75rem; }
+
+.barcode-input {
+    font-size: 1.5rem;
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--primary);
+    border-radius: 10px;
+    width: 100%;
+    text-align: center;
+    letter-spacing: 2px;
+}
+
+.barcode-input:focus { outline: none; box-shadow: 0 0 0 3px rgba(26,127,78,0.25); }
+
+.quick-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+.quick-key-btn {
+    padding: 0.5rem;
+    font-size: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card-bg);
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+}
+.quick-key-btn:hover { background: var(--primary); color: #fff; }
+
+.total-display {
+    font-size: 2.5rem;
+    font-weight: bold;
+    color: var(--primary);
+    text-align: center;
+    padding: 1rem;
+    background: rgba(26,127,78,0.08);
+    border-radius: 10px;
+}
+
+.pos-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.pos-actions .btn { padding: 0.75rem; font-size: 1rem; }
+.pos-mode-toggle {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+.pos-mode-toggle .btn { flex: 1; font-weight: 600; }
+.pos-mode-toggle .btn.active-retail {
+    background: #198754;
+    border-color: #198754;
+    color: #fff;
+}
+.pos-mode-toggle .btn.active-wholesale {
+    background: #0d6efd;
+    border-color: #0d6efd;
+    color: #fff;
+}
+.pos-discount-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+}
+
+/* NOTE: the POS receipt itself is no longer printed via window.print() on this
+   document at all - pos.js builds a fully separate, isolated HTML document
+   inside a hidden iframe and prints *that* instead (see printReceipt() in
+   pos.js), so it is completely unaffected by this stylesheet. A previous
+   "hide everything except #receipt-print" rule used to live here for an
+   older printing approach; it was never removed, so it silently hid the
+   ENTIRE page (body * { visibility:hidden }) on every Ctrl+P / "طباعة" button
+   anywhere else in the app (Z-report, customer statements, etc.), leaving
+   only the browser's own default print header behind - a blank page. Do not
+   reintroduce a global "hide everything" print rule; the .no-print /
+   sidebar/top-bar rule below is the safe, scoped way to hide chrome on print.
+*/
+
+.receipt-80mm { width: 80mm; font-family: monospace; font-size: 12px; padding: 5mm; }
+.receipt-80mm .center { text-align: center; }
+.receipt-80mm .line { border-top: 1px dashed #000; margin: 4px 0; }
+.receipt-80mm table { width: 100%; border-collapse: collapse; }
+.receipt-80mm td { padding: 2px 0; }
+
+@media (max-width: 768px) {
+    .sidebar { transform: translateX(100%); }
+    .sidebar.show { transform: translateX(0); }
+    .main-content { margin-right: 0; }
+    .pos-layout { grid-template-columns: 1fr; height: auto; }
+}
+
+.btn-primary { background: var(--primary); border-color: var(--primary); }
+.btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+
+.table { color: var(--text); }
+.table thead { background: rgba(26,127,78,0.08); }
+
+.search-box { position: relative; }
+.search-results {
+    position: absolute;
+    top: 100%;
+    right: 0; left: 0;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 200;
+    display: none;
+}
+.search-results.show { display: block; }
+.search-item { padding: 0.5rem 1rem; cursor: pointer; border-bottom: 1px solid var(--border); }
+.search-item:hover { background: rgba(26,127,78,0.1); }
+
+/* KPI Cards - better than Sahl */
+.kpi-card {
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+    min-height: 110px;
+}
+.kpi-blue { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+.kpi-green { background: linear-gradient(135deg, #16a34a, #15803d); }
+.kpi-red { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+.kpi-cyan { background: linear-gradient(135deg, #0891b2, #0e7490); }
+.kpi-label { font-size: 0.85rem; opacity: 0.9; margin-bottom: 0.25rem; }
+.kpi-value { font-size: 1.5rem; font-weight: bold; }
+.kpi-sub { font-size: 0.8rem; opacity: 0.85; margin-top: 0.25rem; }
+
+/* Financial Account Cards */
+.account-card {
+    display: flex;
+    gap: 1rem;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    transition: transform 0.2s, box-shadow 0.2s;
+    color: var(--text);
+    height: 100%;
+}
+.account-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+}
+.account-icon {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+.account-icon.lg { width: 64px; height: 64px; }
+.account-name { font-size: 0.9rem; color: #666; margin-bottom: 0.25rem; }
+.account-value { font-size: 1.15rem; font-weight: bold; }
+.account-type { font-size: 0.7rem; margin-top: 0.5rem; }
+
+.filter-bar { border-right: 4px solid var(--primary); }
+
+.sidebar { background: linear-gradient(180deg, #1e3a5f 0%, #0f2744 100%); }
+
+.table-scroll {
+    max-height: 360px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+.table-scroll thead th {
+    position: sticky;
+    top: 0;
+    background: var(--card-bg);
+    z-index: 1;
+}
+.debt-split .card { height: 100%; }
+
+@media print {
+    .sidebar, .top-bar, .filter-bar, .btn { display: none !important; }
+    .main-content { margin: 0 !important; }
+    .table-scroll { max-height: none !important; overflow: visible !important; border: none !important; }
+}
+

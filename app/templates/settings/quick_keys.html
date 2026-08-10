@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block page_title %}الأزرار السريعة{% endblock %}
+{% block content %}
+<form method="post" class="card p-4">
+    <p class="text-muted">12 زر سريع في شاشة الكاشير</p>
+    <div class="row g-2">
+    {% for i in range(1, 13) %}
+    <div class="col-md-3">
+        <label>زر {{ i }}</label>
+        <select name="key_{{ i }}" class="form-select mb-1">
+            <option value="">-- فارغ --</option>
+            {% for p in products %}<option value="{{ p.id }}" {% if key_map.get(i) and key_map[i].product_id == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+        </select>
+        <input type="text" name="label_{{ i }}" class="form-control form-control-sm" placeholder="تسمية" value="{{ key_map[i].label if key_map.get(i) else '' }}">
+    </div>
+    {% endfor %}
+    </div>
+    <button type="submit" class="btn btn-primary mt-3">حفظ</button>
+</form>
+{% endblock %}

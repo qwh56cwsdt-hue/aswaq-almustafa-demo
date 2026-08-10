@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "macros.html" import money %}
+{% block page_title %}الأرباح حسب التصنيف{% endblock %}
+{% block content %}
+<div class="mb-3 d-flex justify-content-between flex-wrap gap-2">
+    <div>
+        <a href="?period=daily" class="btn btn-{{ 'primary' if period=='daily' else 'outline-primary' }}">يومي</a>
+        <a href="?period=weekly" class="btn btn-{{ 'primary' if period=='weekly' else 'outline-primary' }}">أسبوعي</a>
+        <a href="?period=monthly" class="btn btn-{{ 'primary' if period=='monthly' else 'outline-primary' }}">شهري</a>
+    </div>
+    <a href="{{ url_for('reports.profit_by_category_pdf', period=period) }}" class="btn btn-outline-danger"><i class="fas fa-file-pdf"></i> تحميل PDF</a>
+</div>
+<div class="card">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>التصنيف</th><th>الإيرادات</th><th>الربح</th><th>نسبة الربح إلى الإيراد</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+        <tr>
+            <td>{{ r.category_name }}</td>
+            <td>{{ money(r.revenue) }}</td>
+            <td class="{{ 'text-success' if r.profit >= 0 else 'text-danger' }}">{{ money(r.profit) }}</td>
+            <td>{{ ((r.profit / r.revenue * 100) if r.revenue else 0)|round(1) }}%</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center text-muted py-4">لا توجد بيانات</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

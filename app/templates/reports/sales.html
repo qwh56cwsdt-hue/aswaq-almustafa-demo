@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "macros.html" import money %}
+{% block page_title %}تقرير المبيعات{% endblock %}
+{% block content %}
+<div class="mb-3">
+    <a href="?period=daily" class="btn btn-{{ 'primary' if period=='daily' else 'outline-primary' }}">يومي</a>
+    <a href="?period=weekly" class="btn btn-{{ 'primary' if period=='weekly' else 'outline-primary' }}">أسبوعي</a>
+    <a href="?period=monthly" class="btn btn-{{ 'primary' if period=='monthly' else 'outline-primary' }}">شهري</a>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col"><div class="card stat-card"><div class="value">{{ stats.invoices }}</div><div class="label">فواتير</div></div></div>
+    <div class="col"><div class="card stat-card"><div class="value">{{ money(stats.total) }}</div><div class="label">إجمالي</div></div></div>
+    <div class="col"><div class="card stat-card"><div class="value">{{ money(stats.cash) }}</div><div class="label">نقد</div></div></div>
+    <div class="col"><div class="card stat-card"><div class="value">{{ money(stats.installments) }}</div><div class="label">دين</div></div></div>
+</div>
+<div class="card p-3"><h5>آخر 30 يوم</h5>
+<table class="table table-sm"><thead><tr><th>اليوم</th><th>فواتير</th><th>المبلغ</th></tr></thead>
+<tbody>{% for d in daily %}<tr><td>{{ d.day }}</td><td>{{ d.cnt }}</td><td>{{ money(d.total) }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

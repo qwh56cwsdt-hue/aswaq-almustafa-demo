@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "macros.html" import money %}
+{% block page_title %}الأرباح{% endblock %}
+{% block content %}
+<div class="mb-3 d-flex justify-content-between flex-wrap gap-2">
+    <div>
+        <a href="?period=daily" class="btn btn-{{ 'primary' if period=='daily' else 'outline-primary' }}">يومي</a>
+        <a href="?period=weekly" class="btn btn-{{ 'primary' if period=='weekly' else 'outline-primary' }}">أسبوعي</a>
+        <a href="?period=monthly" class="btn btn-{{ 'primary' if period=='monthly' else 'outline-primary' }}">شهري</a>
+    </div>
+    <a href="{{ url_for('reports.profits_pdf', period=period) }}" class="btn btn-outline-danger"><i class="fas fa-file-pdf"></i> تحميل PDF</a>
+</div>
+
+{% macro change_badge(pct) %}
+    {% if pct is none %}
+        <span class="text-muted small">لا توجد بيانات مقارنة</span>
+    {% elif pct > 0 %}
+        <span class="badge bg-success"><i class="fas fa-arrow-up"></i> {{ pct }}%</span>
+    {% elif pct < 0 %}
+        <span class="badge bg-danger"><i class="fas fa-arrow-down"></i> {{ pct|abs }}%</span>
+    {% else %}
+        <span class="badge bg-secondary">0%</span>
+    {% endif %}
+{% endmacro %}
+
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="value">{{ money(profit.revenue) }}</div>
+            <div class="label">الإيرادات</div>
+            <div class="mt-1">{{ change_badge(comparison.revenue_change) }} <span class="text-muted small">عن الفترة السابقة</span></div>
+        </div>
+    </div>
+    <div class="col-md-3"><div class="card stat-card"><div class="value text-danger">{{ money(profit.cost) }}</div><div class="label">تكلفة البضاعة</div></div></div>
+    <div class="col-md-3"><div class="card stat-card"><div class="value text-warning">{{ money(expenses.total) }}</div><div class="label">المصاريف</div></div></div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="value text-success">{{ money(net_profit) }}</div>
+            <div class="label">صافي الربح (بدون رأس المال)</div>
+            <div class="mt-1">{{ change_badge(comparison.net_change) }} <span class="text-muted small">عن الفترة السابقة</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="card stat-card"><div class="value">{{ profit.invoice_count or 0 }}</div><div class="label">عدد الفواتير</div></div></div>
+    <div class="col-md-4"><div class="card stat-card"><div class="value">{{ money((profit.revenue / profit.invoice_count) if profit.invoice_count else 0) }}</div><div class="label">متوسط الفاتورة</div></div></div>
+    <div class="col-md-4"><div class="card stat-card"><div class="value">{{ money(comparison.prev_net) }}</div><div class="label">صافي الربح - الفترة السابقة</div></div></div>
+</div>
+
+<div class="card p-3 mb-3">
+    <h6><i class="fas fa-chart-bar"></i> الربح يوماً بيوم خلال هذه الفترة</h6>
+    <canvas id="profitTrendChart" height="80"></canvas>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead><tr><th>التاريخ</th><th>الإيرادات</th><th>الربح</th></tr></thead>
+            <tbody>
+            {% for d in daily_breakdown %}
+            <tr>
+                <td>{{ d.d }}</td>
+                <td>{{ money(d.revenue) }}</td>
+                <td class="{{ 'text-success' if d.profit >= 0 else 'text-danger' }}">{{ money(d.profit) }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="text-muted text-center py-3">لا توجد بيانات في هذه الفترة</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script>
+const labels = {{ daily_breakdown|map(attribute='d')|list|reverse|list|tojson }};
+const revenueData = {{ daily_breakdown|map(attribute='revenue')|list|reverse|list|tojson }};
+const profitData = {{ daily_breakdown|map(attribute='profit')|list|reverse|list|tojson }};
+new Chart(document.getElementById('profitTrendChart'), {
+    type: 'bar',
+    data: {
+        labels: labels,
+        datasets: [
+            { label: 'الإيرادات', data: revenueData, backgroundColor: '#0ea5e9' },
+            { label: 'الربح', data: profitData, backgroundColor: '#1a7f4e' },
+        ]
+    },
+    options: { responsive: true, scales: { y: { beginAtZero: true } } }
+});
+</script>
+{% endblock %}

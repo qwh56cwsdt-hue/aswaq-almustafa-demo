@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "macros.html" import settings_btn, money %}
+{% block page_title %}لوحة التحكم{% endblock %}
+{% block page_settings %}{{ settings_btn('general') }}{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card stat-card"><div class="value">{{ today.invoices or 0 }}</div><div class="label">فواتير اليوم</div></div></div>
+    <div class="col-md-3"><div class="card stat-card"><div class="value">{{ money(today.sales or 0) }}</div><div class="label">مبيعات اليوم</div></div></div>
+    <div class="col-md-3"><div class="card stat-card"><div class="value text-danger">{{ low_stock }}</div><div class="label">نواقص</div></div></div>
+    <div class="col-md-3"><div class="card stat-card"><div class="value text-warning">{{ money(active_installments or 0) }}</div><div class="label">ديون متبقية</div></div></div>
+</div>
+<div class="mb-3">
+    <a href="{{ url_for('pos.index') }}" class="btn btn-success btn-lg"><i class="fas fa-cash-register"></i> فتح الكاشير</a>
+    <a href="{{ url_for('finance.index') }}" class="btn btn-primary"><i class="fas fa-coins"></i> الحسابات والمالية</a>
+    <a href="{{ url_for('reports.sales') }}" class="btn btn-info"><i class="fas fa-chart-line"></i> تقارير المبيعات</a>
+</div>
+<div class="card p-3 mb-4">
+    <h5><i class="fas fa-receipt"></i> فواتير اليوم ({{ today.invoices or 0 }})</h5>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead><tr><th>رقم الفاتورة</th><th>الزبون</th><th>الدفع</th><th>المبلغ</th><th>الوقت</th><th></th></tr></thead>
+            <tbody>
+            {% for inv in today_invoices %}
+            <tr>
+                <td>{{ inv.invoice_number }}</td>
+                <td>{{ inv.customer_name or 'زبون نقدي' }}</td>
+                <td>{{ 'دين' if inv.payment_type == 'installment' else 'نقد' }}</td>
+                <td>{{ money(inv.total_amount) }}</td>
+                <td>{{ inv.created_at[11:16] if inv.created_at and inv.created_at|length > 16 else inv.created_at }}</td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-view-invoice="{{ inv.invoice_number or inv.id }}" title="عرض الفاتورة">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-muted text-center">لا توجد فواتير اليوم بعد</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="card p-3 mb-4">
+    <h5><i class="fas fa-chart-line"></i> مبيعات آخر 30 يوم</h5>
+    <canvas id="salesChart" height="90"></canvas>
+</div>
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h5><i class="fas fa-fire"></i> الأكثر مبيعاً (أسبوع)</h5>
+            <table class="table table-sm">
+                {% for p in top_products %}
+                <tr><td>{{ p.name }}</td><td>{{ p.qty|int }}</td><td>{{ money(p.revenue) }}</td></tr>
+                {% else %}<tr><td colspan="3" class="text-muted">لا توجد بيانات</td></tr>{% endfor %}
+            </table>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h5><i class="fas fa-bell"></i> ديون مستحقة</h5>
+            <table class="table table-sm">
+                {% for d in due_installments %}
+                <tr><td><a href="{{ url_for('customers.detail', customer_id=d.id if d.id else 0) }}">{{ d.name }}</a></td><td>{{ money(d.remaining) }}</td></tr>
+                {% else %}<tr><td colspan="2" class="text-muted">لا يوجد</td></tr>{% endfor %}
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script>
+$.get('/api/reports/sales-chart', { days: 30 }, function(res) {
+    if (!res.success) return;
+    new Chart(document.getElementById('salesChart'), {
+        type: 'line',
+        data: {
+            labels: res.labels,
+            datasets: [
+                { label: 'الإجمالي', data: res.totals, borderColor: '#1a7f4e', backgroundColor: 'rgba(26,127,78,0.1)', tension: 0.3, fill: true },
+                { label: 'نقد', data: res.cash, borderColor: '#0d6efd', tension: 0.3, borderDash: [4,4] },
+                { label: 'دين', data: res.debt, borderColor: '#dc3545', tension: 0.3, borderDash: [4,4] },
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: { y: { beginAtZero: true } },
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+});
+</script>
+{% endblock %}

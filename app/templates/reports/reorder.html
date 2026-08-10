@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "macros.html" import money %}
+{% block page_title %}اقتراح إعادة الطلب{% endblock %}
+{% block content %}
+<div class="mb-3 text-start"><a href="{{ url_for('reports.reorder_pdf') }}" class="btn btn-outline-danger"><i class="fas fa-file-pdf"></i> تحميل PDF</a></div>
+<div class="card"><table class="table mb-0"><thead><tr><th>المادة</th><th>المخزون</th><th>حد التنبيه</th><th>معدل يومي</th><th>الحالة</th></tr></thead>
+<tbody>{% for p in products %}<tr class="{{ 'row-low-stock' if p.stock <= p.alert_level else '' }}"><td>{{ p.name }}</td><td>{{ p.stock }}</td><td>{{ p.alert_level }}</td><td>{{ '%.2f'|format(p.daily_avg or 0) }}</td><td>{% if p.stock <= p.alert_level %}<span class="badge bg-danger">ناقص</span>{% else %}<span class="badge bg-warning">يُنصح بالطلب</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

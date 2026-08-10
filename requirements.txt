@@ -1,0 +1,10 @@
+Flask==3.0.3
+Werkzeug==3.0.3
+openpyxl==3.1.5
+requests==2.32.3
+waitress==3.0.2
+pywebview==6.2.1
+pyinstaller==6.11.1
+reportlab==5.0.0
+arabic-reshaper==3.0.1
+python-bidi==0.6.11

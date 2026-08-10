@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block page_title %}الموظفين{% endblock %}
+{% block content %}
+<a href="{{ url_for('employees.add') }}" class="btn btn-primary mb-3"><i class="fas fa-plus"></i> موظف جديد</a>
+<div class="card"><table class="table mb-0"><thead><tr><th>الاسم</th><th>المستخدم</th><th>الدور</th><th>الهاتف</th><th>الحالة</th></tr></thead>
+<tbody>{% for u in users %}<tr><td>{{ u.full_name or '-' }}</td><td>{{ u.username }}</td><td><span class="badge bg-{{ 'danger' if u.role=='admin' else 'info' }}">{{ u.role }}</span></td><td>{{ u.phone or '-' }}</td><td>{{ 'نشط' if u.is_active else 'معطّل' }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

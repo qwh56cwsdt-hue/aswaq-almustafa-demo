@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "macros.html" import money %}
+{% block page_title %}القاصة اليومية والمطابقة{% endblock %}
+{% block content %}
+<form method="get" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="small">من</label><input type="date" name="from" class="form-control" value="{{ date_from }}"></div>
+        <div class="col-md-3"><label class="small">إلى</label><input type="date" name="to" class="form-control" value="{{ date_to }}"></div>
+        <div class="col-md-2"><button class="btn btn-primary w-100">تطبيق</button></div>
+        <div class="col-md-2"><a href="{{ url_for('reports.daily_till_pdf', **request.args) }}" class="btn btn-outline-danger w-100"><i class="fas fa-file-pdf"></i> PDF</a></div>
+    </div>
+</form>
+<div class="kpi-card {{ 'kpi-red' if total_variance != 0 else 'kpi-green' }} mb-3" style="max-width:320px">
+    <div class="kpi-label">إجمالي الفرق (نقص/زيادة)</div>
+    <div class="kpi-value">{{ money(total_variance) }}</div>
+</div>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead><tr><th>الكاشير</th><th>فُتحت</th><th>أُغلقت</th><th>افتتاحية</th><th>مبيعات نقد</th><th>متوقع</th><th>فعلي (معدود)</th><th>الفرق</th></tr></thead>
+            <tbody>
+            {% for s in shifts %}
+            <tr class="{{ 'table-danger' if s.difference and s.difference|abs > 0 else '' }}">
+                <td>{{ s.full_name }}</td>
+                <td>{{ s.opened_at[:16] }}</td>
+                <td>{{ s.closed_at[:16] if s.closed_at else '-' }}</td>
+                <td>{{ money(s.opening_balance) }}</td>
+                <td>{{ money(s.total_cash) }}</td>
+                <td>{{ money(s.expected_cash) }}</td>
+                <td>{{ money(s.actual_cash) }}</td>
+                <td class="fw-bold {{ 'text-danger' if s.difference and s.difference < 0 else 'text-success' if s.difference and s.difference > 0 else '' }}">{{ money(s.difference) }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8" class="text-center text-muted py-4">لا توجد ورديات مغلقة في هذه الفترة</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

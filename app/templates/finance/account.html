@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "macros.html" import money %}
+{% block page_title %}{{ account.name }}{% endblock %}
+{% block content %}
+<div class="card p-4" style="max-width:600px">
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <div class="account-icon lg" style="background:{{ account.color }}20;color:{{ account.color }}"><i class="fas {{ account.icon }} fa-2x"></i></div>
+        <div>
+            <h3>{{ account.name }}</h3>
+            <span class="badge bg-secondary">{{ account.type }}</span>
+        </div>
+    </div>
+    <h2 class="text-primary">{{ money(account.value) }}</h2>
+    <hr>
+    <p class="text-muted">ملخص الفترة المحددة</p>
+    <ul>
+        <li>إجمالي المبيعات: {{ money(summary.total_sales) }}</li>
+        <li>تكلفة البضاعة: {{ money(summary.cogs) }}</li>
+        <li>قيمة المخزون: {{ money(summary.inventory_value) }}</li>
+        <li>إجمالي المصاريف: {{ money(summary.total_expenses) }}</li>
+    </ul>
+    <a href="{{ url_for('finance.index', from=date_from, to=date_to) }}" class="btn btn-secondary">رجوع</a>
+</div>
+{% endblock %}

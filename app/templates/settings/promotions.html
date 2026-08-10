@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block page_title %}العروض والتخفيضات{% endblock %}
+{% block content %}
+<div class="row g-3">
+    <div class="col-md-4"><div class="card p-3"><h5>عرض جديد</h5>
+    <form method="post">
+        <input type="text" name="name" class="form-control mb-2" placeholder="اسم العرض" required>
+        <select name="promo_type" class="form-select mb-2"><option value="percent">خصم %</option><option value="fixed">مبلغ ثابت</option></select>
+        <input type="number" name="value" class="form-control mb-2" placeholder="القيمة" required>
+        <button class="btn btn-primary w-100">إضافة</button>
+    </form></div></div>
+    <div class="col-md-8"><div class="card"><table class="table mb-0"><thead><tr><th>الاسم</th><th>النوع</th><th>القيمة</th><th>الحالة</th></tr></thead>
+    <tbody>{% for p in promos %}<tr><td>{{ p.name }}</td><td>{{ p.promo_type }}</td><td>{{ p.value }}</td><td>{{ 'نشط' if p.is_active else 'معطّل' }}</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}

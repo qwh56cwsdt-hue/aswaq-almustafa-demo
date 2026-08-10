@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "macros.html" import settings_btn, money %}
+{% block page_title %}المنتجات{% endblock %}
+{% block page_settings %}{{ settings_btn('inventory') }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <form method="get" class="d-flex gap-2 flex-grow-1">
+        <input type="text" name="q" class="form-control" placeholder="بحث..." value="{{ q }}">
+        <select name="category" class="form-select" style="max-width:180px">
+            <option value="">كل التصنيفات</option>
+            {% for c in categories %}<option value="{{ c.id }}" {% if request.args.get('category')==c.id|string %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-outline-primary">بحث</button>
+    </form>
+    <a href="{{ url_for('products.add') }}" class="btn btn-primary"><i class="fas fa-plus"></i> إضافة</a>
+    <a href="{{ url_for('products.bulk_price') }}" class="btn btn-warning"><i class="fas fa-tags"></i> تعديل أسعار</a>
+    <a href="{{ url_for('products.categories') }}" class="btn btn-secondary"><i class="fas fa-folder"></i> التصنيفات</a>
+    <a href="{{ url_for('products.trash') }}" class="btn btn-outline-danger"><i class="fas fa-trash"></i> سلة المحذوفات</a>
+</div>
+<div class="card">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>باركود</th><th>الاسم</th><th>التصنيف</th><th>شراء</th><th>بيع</th><th>مخزون</th><th></th></tr></thead>
+        <tbody>
+        {% for p in products %}
+        <tr class="{% if p.stock <= p.alert_level %}row-low-stock{% endif %}">
+            <td>{{ p.barcode or '-' }}</td>
+            <td>{{ p.name }}</td>
+            <td>{{ p.category_name or '-' }}</td>
+            <td>{{ money(p.purchase_price) }}</td>
+            <td>{{ money(p.sell_price) }}</td>
+            <td><strong>{{ p.stock }}</strong></td>
+            <td class="d-flex gap-1">
+                <a href="{{ url_for('products.edit', product_id=p.id) }}" class="btn btn-sm btn-outline-primary">تعديل</a>
+                <form method="post" action="{{ url_for('products.delete', product_id=p.id) }}" data-confirm="نقل &quot;{{ p.name }}&quot; إلى سلة المحذوفات؟">
+                    <button class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

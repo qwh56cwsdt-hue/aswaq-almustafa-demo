@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "macros.html" import settings_btn, money %}
+{% block page_title %}الزبائن والديون{% endblock %}
+{% block page_settings %}{{ settings_btn('installments') }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+    <form class="d-flex flex-grow-1 gap-2" method="get">
+        <input type="text" name="q" class="form-control" placeholder="🔍 بحث بالاسم أو رقم الهاتف..." value="{{ q }}">
+        <select name="filter" class="form-select" style="max-width:200px">
+            {% for key, label in filter_labels.items() %}
+            <option value="{{ key }}" {% if filt==key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn btn-primary">عرض</button>
+    </form>
+    <a href="{{ url_for('customers.add') }}" class="btn btn-primary"><i class="fas fa-plus"></i> زبون جديد</a>
+    <a href="{{ url_for('customers.debts_pdf', **request.args) }}" class="btn btn-outline-danger"><i class="fas fa-file-pdf"></i> تحميل PDF</a>
+</div>
+<p class="text-muted small mb-2">الفلتر الحالي: <strong>{{ filter_labels[filt] }}</strong> — عند تحميل PDF تُعلَّم القائمة كمطبوع فلا تُعاد ضمن «لم تُطبع» إلا إذا ظهرت ديون جديدة.</p>
+<div class="card">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>الاسم</th><th>الهاتف</th><th>المدفوع</th><th>المتبقي</th><th></th></tr></thead>
+        <tbody>
+        {% for c in customers %}
+        <tr>
+            <td><strong>{{ c.name }}</strong></td>
+            <td>{{ c.phone or '-' }}</td>
+            <td class="text-success">{{ money(c.total_paid) }}</td>
+            <td class="text-danger"><strong>{{ money(c.total_remaining) }}</strong></td>
+            <td><a href="{{ url_for('customers.detail', customer_id=c.id) }}" class="btn btn-sm btn-outline-primary">التفاصيل</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted">لا توجد نتائج لهذا الفلتر</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

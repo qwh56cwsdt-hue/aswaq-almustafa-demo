@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "macros.html" import money %}
+{% block page_title %}إضافة / سحب أموال (رأس المال){% endblock %}
+{% block content %}
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card p-4">
+            <h5 class="text-center mb-3">الرصيد الحالي</h5>
+            <div class="kpi-card kpi-{{ 'green' if balance >= 0 else 'red' }} text-center mb-3">
+                <div class="kpi-value">{{ money(balance) }}</div>
+            </div>
+            <form method="post" action="{{ url_for('finance.capital_add') }}">
+                <label class="form-label">نوع العملية</label>
+                <select name="transaction_type" class="form-select mb-2">
+                    <option value="inject">➕ إضافة أموال</option>
+                    <option value="withdraw">➖ سحب أموال</option>
+                </select>
+                <label class="form-label">المبلغ</label>
+                <input type="number" name="amount" class="form-control mb-2" required min="1">
+                <label class="form-label">ملاحظات</label>
+                <input type="text" name="notes" class="form-control mb-3" placeholder="مثال: رأس مال إضافي من المالك">
+                <button type="submit" class="btn btn-primary w-100">تسجيل العملية</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card">
+            <table class="table mb-0">
+                <thead><tr><th>النوع</th><th>المبلغ</th><th>ملاحظات</th><th>بواسطة</th><th>التاريخ</th></tr></thead>
+                <tbody>
+                {% for h in history %}
+                <tr>
+                    <td><span class="badge bg-{{ 'success' if h.transaction_type=='inject' else 'danger' }}">{{ 'إضافة' if h.transaction_type=='inject' else 'سحب' }}</span></td>
+                    <td>{{ money(h.amount) }}</td>
+                    <td>{{ h.notes or '' }}</td>
+                    <td>{{ h.full_name or '' }}</td>
+                    <td>{{ h.created_at[:16] }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-muted text-center py-3">لا توجد عمليات</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block page_title %}التلف والفاقد{% endblock %}
+{% block content %}
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h5>تسجيل فاقد/تلف</h5>
+            <form method="post">
+                <select name="product_id" class="form-select mb-2" required>{% for p in products %}<option value="{{ p.id }}">{{ p.name }} ({{ p.stock }})</option>{% endfor %}</select>
+                <input type="number" name="quantity" class="form-control mb-2" placeholder="الكمية" required min="0.01" step="0.01">
+                <input type="text" name="reason" class="form-control mb-2" placeholder="السبب">
+                <button type="submit" class="btn btn-danger w-100">تسجيل</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card">
+            <table class="table mb-0"><thead><tr><th>التاريخ</th><th>المادة</th><th>الكمية</th><th>السبب</th></tr></thead>
+            <tbody>{% for r in records %}<tr><td>{{ r.created_at[:16] }}</td><td>{{ r.product_name }}</td><td>{{ r.quantity }}</td><td>{{ r.reason or '' }}</td></tr>{% endfor %}</tbody></table>
+        </div>
+    </div>
+</div>
+{% endblock %}

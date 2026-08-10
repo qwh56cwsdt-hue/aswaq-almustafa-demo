@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block page_title %}إضافة موظف{% endblock %}
+{% block content %}
+<div class="card p-4" style="max-width:500px">
+<form method="post">
+    <div class="mb-3"><label>اسم المستخدم</label><input type="text" name="username" class="form-control" required></div>
+    <div class="mb-3"><label>كلمة المرور</label><input type="password" name="password" class="form-control" required></div>
+    <div class="mb-3"><label>الاسم الكامل</label><input type="text" name="full_name" class="form-control"></div>
+    <div class="mb-3"><label>الهاتف</label><input type="text" name="phone" class="form-control"></div>
+    <div class="mb-3"><label>الدور</label><select name="role" class="form-select"><option value="cashier">كاشير</option><option value="admin">مدير</option></select></div>
+    <button type="submit" class="btn btn-primary">حفظ</button>
+</form></div>
+{% endblock %}

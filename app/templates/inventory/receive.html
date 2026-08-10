@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block page_title %}استلام بضاعة جديدة (بالباركود){% endblock %}
+{% block content %}
+<div class="card p-4 mb-3" style="max-width:650px">
+    <label class="form-label">امسح الباركود</label>
+    <input type="text" id="receive-barcode" class="barcode-input mb-3" placeholder="امسح أو اكتب الباركود..." autofocus autocomplete="off">
+
+    <div id="product-panel" style="display:none">
+        <div class="alert alert-info mb-2" id="product-info"></div>
+        <div class="row g-2 mb-2">
+            <div class="col-6">
+                <label class="small">الكمية المستلمة</label>
+                <input type="number" id="receive-qty" class="form-control" value="1" min="0.01" step="0.01">
+            </div>
+            <div class="col-6">
+                <label class="small">سعر الشراء الجديد (اختياري)</label>
+                <input type="number" id="receive-price" class="form-control" placeholder="اتركه فارغاً لعدم التغيير">
+            </div>
+        </div>
+        <button type="button" class="btn btn-success w-100" id="btn-confirm-receive">
+            <i class="fas fa-check"></i> تأكيد الإضافة للمخزون
+        </button>
+    </div>
+
+    <div id="not-found-panel" class="alert alert-warning" style="display:none">
+        لا يوجد منتج بهذا الباركود.
+        <a href="#" id="link-add-product" class="btn btn-sm btn-primary ms-2">إضافة منتج جديد بهذا الباركود</a>
+    </div>
+</div>
+
+<div class="card p-3">
+    <h6><i class="fas fa-history"></i> آخر الإضافات في هذه الجلسة</h6>
+    <table class="table table-sm mb-0" id="receive-log">
+        <thead><tr><th>المادة</th><th>الكمية المضافة</th><th>المخزون الجديد</th><th>الوقت</th></tr></thead>
+        <tbody></tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentProduct = null;
+
+function resetPanel() {
+    currentProduct = null;
+    $('#product-panel').hide();
+    $('#not-found-panel').hide();
+    $('#receive-qty').val(1);
+    $('#receive-price').val('');
+    $('#receive-barcode').val('').focus();
+}
+
+function lookupReceiveBarcode(code) {
+    code = (code || '').trim();
+    if (!code) return;
+    $.ajax({
+        url: '/api/product/lookup', method: 'POST', contentType: 'application/json',
+        data: JSON.stringify({ barcode: code }),
+        success: function(res) {
+            currentProduct = res.product;
+            $('#product-info').html(`<strong>${res.product.name}</strong> — المخزون الحالي: ${res.product.stock} — سعر الشراء الحالي: ${Number(res.product.purchase_price).toLocaleString()} د.ع`);
+            $('#receive-price').attr('placeholder', 'الحالي: ' + res.product.purchase_price);
+            $('#product-panel').show();
+            $('#not-found-panel').hide();
+            $('#receive-qty').val(1).focus().select();
+        },
+        error: function() {
+            $('#not-found-panel').show();
+            $('#product-panel').hide();
+            $('#link-add-product').attr('href', '/products/add?barcode=' + encodeURIComponent(code));
+        }
+    });
+}
+
+let receiveBurstTimer = null;
+$('#receive-barcode').on('keydown', function(e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    clearTimeout(receiveBurstTimer);
+    lookupReceiveBarcode($(this).val());
+});
+$('#receive-barcode').on('input', function() {
+    const code = $(this).val().trim();
+    clearTimeout(receiveBurstTimer);
+    if (!code) return;
+    // Auto-read after scanner pause — no Enter needed.
+    receiveBurstTimer = setTimeout(function() {
+        if (/^[0-9A-Za-z\-]+$/.test(code)) lookupReceiveBarcode(code);
+    }, 120);
+});
+
+$('#btn-confirm-receive').on('click', function() {
+    if (!currentProduct) return;
+    const qty = parseFloat($('#receive-qty').val());
+    if (!qty || qty <= 0) { showToast('أدخل كمية صحيحة', 'warning'); return; }
+    const price = $('#receive-price').val();
+    $.ajax({
+        url: '/api/inventory/receive', method: 'POST', contentType: 'application/json',
+        data: JSON.stringify({ product_id: currentProduct.id, quantity: qty, purchase_price: price || null }),
+        success: function(res) {
+            showToast('تمت إضافة الكمية للمخزون', 'success');
+            $('#receive-log tbody').prepend(`<tr><td>${res.name}</td><td>+${qty}</td><td>${res.new_stock}</td><td>${new Date().toLocaleTimeString('ar-IQ')}</td></tr>`);
+            resetPanel();
+        },
+        error: function(xhr) { showToast(xhr.responseJSON?.error || 'خطأ', 'danger'); }
+    });
+});
+
+$(document).on('keydown', function(e) {
+    if (e.key === 'Enter' && $('#receive-qty').is(':focus')) {
+        e.preventDefault();
+        $('#btn-confirm-receive').click();
+    }
+});
+</script>
+{% endblock %}

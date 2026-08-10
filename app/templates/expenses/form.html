@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block page_title %}مصروف جديد{% endblock %}
+{% block content %}
+<div class="card p-4" style="max-width:500px">
+<form method="post">
+    <div class="mb-3"><label>التصنيف</label><input type="text" name="category" class="form-control" list="cats" required>
+    <datalist id="cats"><option>إيجار</option><option>كهرباء</option><option>رواتب</option><option>صيانة</option><option>أخرى</option></datalist></div>
+    <div class="mb-3"><label>المبلغ</label><input type="number" name="amount" class="form-control" required min="1"></div>
+    <div class="mb-3"><label>الوصف</label><textarea name="description" class="form-control"></textarea></div>
+    <button type="submit" class="btn btn-primary">حفظ</button>
+</form></div>
+{% endblock %}

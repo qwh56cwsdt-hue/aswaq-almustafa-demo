@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block page_title %}تصفير النظام{% endblock %}
+{% block content %}
+<div class="card p-4 border-danger" style="max-width:650px">
+    <h4 class="text-danger"><i class="fas fa-exclamation-triangle"></i> منطقة خطر</h4>
+    <p>هذا الإجراء سيحذف بشكل نهائي:</p>
+    <ul>
+        <li>كل الفواتير والمبيعات (نقد ودين)</li>
+        <li>كل ديون الزبائن (تُصفَّر لجميع الزبائن)</li>
+        <li>كل المصاريف ورواتب الموظفين المدفوعة وحركات رأس المال</li>
+        <li>الورديات، الحضور والانصراف، المرتجعات، حركات المخزون التاريخية</li>
+    </ul>
+    <p class="text-success"><i class="fas fa-check"></i> <strong>لن يُحذف:</strong> المنتجات وكمياتها الحالية، قائمة الزبائن، الموظفين، وكل الإعدادات.</p>
+    <div class="alert alert-info">
+        <i class="fas fa-shield-alt"></i> سيتم أخذ نسخة احتياطية كاملة وسليمة تلقائياً قبل التصفير مباشرة، ولن يتم التصفير إذا فشلت النسخة الاحتياطية لأي سبب.
+    </div>
+    <form method="post" action="{{ url_for('settings.reset_confirm') }}" onsubmit="return confirm('تأكيد نهائي: سيتم تصفير كل المبيعات والديون والمصاريف. هل أنت متأكد 100%؟');">
+        <label class="form-label">اكتب كلمة <strong>{{ confirm_phrase }}</strong> بالضبط للتأكيد:</label>
+        <input type="text" name="confirm_phrase" class="form-control mb-3" required autocomplete="off">
+        <button type="submit" class="btn btn-danger w-100"><i class="fas fa-bomb"></i> تصفير كل الحركات نهائياً</button>
+    </form>
+</div>
+{% endblock %}

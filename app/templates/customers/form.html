@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block page_title %}إضافة زبون{% endblock %}
+{% block content %}
+<div class="card p-4" style="max-width:500px">
+    <form method="post">
+        <div class="mb-3"><label>الاسم *</label><input type="text" name="name" class="form-control" required></div>
+        <div class="mb-3"><label>رقم الهاتف</label><input type="tel" name="phone" class="form-control"></div>
+        <div class="mb-3"><label>حد الائتمان (0 = بدون حد)</label><input type="number" name="credit_limit" class="form-control" value="0"></div>
+        <div class="mb-3"><label>ملاحظات</label><textarea name="notes" class="form-control"></textarea></div>
+        <button type="submit" class="btn btn-primary">حفظ</button>
+        <a href="{{ url_for('customers.index') }}" class="btn btn-secondary">إلغاء</a>
+    </form>
+</div>
+{% endblock %}

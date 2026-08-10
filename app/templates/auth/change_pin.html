@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block page_title %}تغيير رمزي{% endblock %}
+{% block content %}
+<div class="card p-4" style="max-width:480px">
+    <h5 class="mb-3"><i class="fas fa-key"></i> تغيير رمز الدخول</h5>
+    <p class="text-muted small">المستخدم الحالي: <strong>{{ current_user.full_name or current_user.username }}</strong></p>
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+    <form method="post">
+        <label class="form-label">الرمز الحالي</label>
+        <input type="password" name="current_pin" class="form-control mb-3" inputmode="numeric" required autocomplete="off">
+        <label class="form-label">الرمز الجديد (4–8 أرقام)</label>
+        <input type="password" name="new_pin" class="form-control mb-3" inputmode="numeric" pattern="[0-9]{4,8}" required autocomplete="off">
+        <label class="form-label">تأكيد الرمز الجديد</label>
+        <input type="password" name="confirm_pin" class="form-control mb-3" inputmode="numeric" pattern="[0-9]{4,8}" required autocomplete="off">
+        <button type="submit" class="btn btn-primary w-100">حفظ الرمز</button>
+    </form>
+</div>
+{% endblock %}

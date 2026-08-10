@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block page_title %}المزامنة الهجينة{% endblock %}
+{% block content %}
+<div class="card p-4" style="max-width:600px">
+    <p>الوضع: <strong>{{ 'مفعّل' if enabled else 'معطّل (أوفلاين)' }}</strong></p>
+    <p>سجلات بانتظار المزامنة: <strong>{{ pending }}</strong></p>
+    <p class="text-muted">يعمل الكاشير 100% بدون إنترنت. عند توفر النت، تُزامَن البيانات تلقائياً مع السيرفر.</p>
+    <form method="post" action="{{ url_for('sync.sync_now') }}"><button class="btn btn-primary">مزامنة الآن</button></form>
+    <a href="{{ url_for('settings.index', category='sync') }}" class="btn btn-outline-secondary mt-2">إعدادات السيرفر</a>
+</div>
+{% endblock %}

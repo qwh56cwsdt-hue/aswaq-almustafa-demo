@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block page_title %}سجل النشاط{% endblock %}
+{% block content %}
+<div class="card"><table class="table table-sm mb-0"><thead><tr><th>التاريخ</th><th>المستخدم</th><th>العملية</th><th>النوع</th><th>التفاصيل</th></tr></thead>
+<tbody>{% for l in logs %}<tr><td>{{ l.created_at[:16] }}</td><td>{{ l.full_name or '-' }}</td><td>{{ l.action }}</td><td>{{ l.entity_type or '' }}</td><td>{{ l.details or '' }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

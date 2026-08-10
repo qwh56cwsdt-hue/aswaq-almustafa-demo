@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "macros.html" import money, settings_btn %}
+{% block page_title %}المشتريات{% endblock %}
+{% block page_settings %}{{ settings_btn('inventory') }}{% endblock %}
+{% block content %}
+<div class="d-flex gap-2 mb-3">
+    <a href="{{ url_for('purchases.add') }}" class="btn btn-primary"><i class="fas fa-plus"></i> فاتورة شراء</a>
+    <a href="{{ url_for('purchases.suppliers') }}" class="btn btn-outline-secondary">الموردين</a>
+</div>
+<div class="card">
+    <table class="table mb-0">
+        <thead><tr><th>#</th><th>المورد</th><th>المبلغ</th><th>التاريخ</th><th>المستخدم</th></tr></thead>
+        <tbody>
+        {% for p in purchases %}
+        <tr><td>{{ p.id }}</td><td>{{ p.supplier_name or '-' }}</td><td>{{ money(p.total_amount) }}</td><td>{{ p.created_at[:16] }}</td><td>{{ p.user_name or '' }}</td></tr>
+        {% else %}<tr><td colspan="5" class="text-muted text-center">لا توجد مشتريات</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

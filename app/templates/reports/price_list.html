@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "macros.html" import money %}
+{% block page_title %}قائمة الأسعار{% endblock %}
+{% block content %}
+<div class="d-flex gap-2 mb-3">
+    <form method="get" class="d-flex gap-2 flex-grow-1">
+        <input type="text" name="q" class="form-control" placeholder="بحث..." value="{{ q }}">
+        <button class="btn btn-outline-primary">بحث</button>
+    </form>
+    <button type="button" onclick="window.print()" class="btn btn-outline-secondary"><i class="fas fa-print"></i> طباعة</button>
+    <a href="{{ url_for('reports.price_list_pdf', **request.args) }}" class="btn btn-outline-danger"><i class="fas fa-file-pdf"></i> PDF</a>
+</div>
+<div class="card">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>باركود</th><th>الاسم</th><th>التصنيف</th><th>سعر الشراء</th><th>سعر البيع</th><th>الهامش %</th></tr></thead>
+        <tbody>
+        {% for p in products %}
+        <tr>
+            <td>{{ p.barcode or '-' }}</td>
+            <td>{{ p.name }}</td>
+            <td>{{ p.category_name or '-' }}</td>
+            <td>{{ money(p.purchase_price) }}</td>
+            <td>{{ money(p.sell_price) }}</td>
+            <td class="{{ 'text-danger' if p.margin < 10 else 'text-success' }}">{{ p.margin|round(1) }}%</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">لا توجد منتجات</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

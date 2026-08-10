@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "macros.html" import money %}
+{% block page_title %}{{ customer.name }}{% endblock %}
+{% block page_settings %}
+<a href="{{ url_for('customers.detail_pdf', customer_id=customer.id) }}" class="settings-btn no-print" title="تحميل PDF"><i class="fas fa-file-pdf"></i></a>
+<button type="button" onclick="window.print()" class="settings-btn no-print" title="طباعة كشف حساب"><i class="fas fa-print"></i></button>
+{% endblock %}
+{% block content %}
+<style>
+@media print {
+    .sidebar, .top-bar, .no-print, form { display: none !important; }
+    .main-content { margin: 0 !important; }
+    .statement-header { display: block !important; }
+}
+.statement-header { display: none; }
+</style>
+<div class="statement-header text-center mb-4">
+    <h3>{{ store_name }}</h3>
+    <p>كشف حساب - {{ customer.name }}</p>
+    <p class="small text-muted">تاريخ الطباعة: <span id="print-date"></span></p>
+    <script>document.getElementById('print-date').textContent = new Date().toLocaleString('ar-IQ');</script>
+    <hr>
+</div>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card p-3">
+            <h4>{{ customer.name }}</h4>
+            <p><i class="fas fa-phone"></i> {{ customer.phone or 'لا يوجد' }}</p>
+            <p>نقاط الولاء: {{ customer.loyalty_points }}</p>
+            <hr>
+            <div class="row text-center">
+                <div class="col-6"><div class="text-muted small">مدفوع</div><strong class="text-success">{{ money(summary.total_paid) }}</strong></div>
+                <div class="col-6"><div class="text-muted small">متبقي</div><strong class="text-danger">{{ money(summary.total_remaining) }}</strong></div>
+            </div>
+            <hr>
+            <form method="post" action="{{ url_for('customers.pay', customer_id=customer.id) }}" class="no-print">
+                <label>تسديد دفعة</label>
+                <input type="number" name="amount" class="form-control mb-2" placeholder="المبلغ" required min="1">
+                <input type="text" name="notes" class="form-control mb-2" placeholder="ملاحظات">
+                <button type="submit" class="btn btn-success w-100"><i class="fas fa-money-bill"></i> تسجيل الدفع</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="row g-3 debt-split">
+            <div class="col-md-6">
+                <div class="card p-3">
+                    <h5 class="mb-2">حسابات الدين</h5>
+                    <div class="table-scroll">
+                        <table class="table table-sm mb-0">
+                            <thead><tr><th>الفاتورة</th><th>المبلغ</th><th>مدفوع</th><th>متبقي</th><th>الحالة</th><th class="no-print"></th></tr></thead>
+                            <tbody>
+                            {% for a in accounts %}
+                            <tr>
+                                <td>{{ a.invoice_number or a.id }}</td>
+                                <td>{{ money(a.total_amount) }}</td>
+                                <td>{{ money(a.paid_amount) }}</td>
+                                <td>{{ money(a.remaining) }}</td>
+                                <td><span class="badge bg-{{ 'success' if a.status=='closed' else 'warning' }}">{{ a.status }}</span></td>
+                                <td class="no-print">
+                                    {% if a.invoice_id or a.invoice_number %}
+                                    <button type="button" class="btn btn-sm btn-outline-primary" data-view-invoice="{{ a.invoice_number or a.invoice_id }}" title="عرض الفاتورة">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="6" class="text-center text-muted">لا توجد ديون</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card p-3">
+                    <h5 class="mb-2">سجل الدفعات</h5>
+                    <div class="table-scroll">
+                        <table class="table table-sm mb-0">
+                            <thead><tr><th>التاريخ</th><th>المبلغ</th><th>الكاشير</th><th>ملاحظات</th></tr></thead>
+                            <tbody>
+                            {% for p in payments %}
+                            <tr>
+                                <td>{{ p.created_at[:16] }}</td>
+                                <td>{{ money(p.amount) }}</td>
+                                <td>{{ p.cashier or '' }}</td>
+                                <td>{{ p.notes or '' }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center text-muted">لا توجد دفعات</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

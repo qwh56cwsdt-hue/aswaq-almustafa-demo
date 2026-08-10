@@ -1,0 +1,8 @@
+﻿{
+  "bot_token": "PUT_BOT_TOKEN_HERE",
+  "allowed_chat_ids": [123456789],
+  "db_path": "C:\\Users\\win 11\\Projects\\aswaq-almustafa\\data\\supermarket_data.db",
+  "daily_hour": 21,
+  "daily_minute": 0,
+  "currency": "د.ع"
+}

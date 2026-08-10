@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "macros.html" import money, settings_btn %}
+{% block page_title %}تقارير وحركة المبيعات التفصيلية{% endblock %}
+{% block page_settings %}{{ settings_btn('reports') }}{% endblock %}
+{% block content %}
+<form method="get" class="card p-3 mb-4 filter-bar">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-2"><label class="small">من</label><input type="date" name="from" class="form-control" value="{{ date_from }}"></div>
+        <div class="col-md-2"><label class="small">إلى</label><input type="date" name="to" class="form-control" value="{{ date_to }}"></div>
+        <div class="col-md-2"><label class="small">طريقة الدفع</label>
+            <select name="payment" class="form-select">
+                <option value="">الكل</option>
+                <option value="cash" {% if payment_type=='cash' %}selected{% endif %}>نقد</option>
+                <option value="installment" {% if payment_type=='installment' %}selected{% endif %}>دين</option>
+            </select>
+        </div>
+        <div class="col-md-2"><label class="small">عرض</label>
+            <select name="filter" class="form-select">
+                <option value="all" {% if print_filter=='all' %}selected{% endif %}>الكل</option>
+                <option value="24h" {% if print_filter=='24h' %}selected{% endif %}>آخر 24 ساعة</option>
+                <option value="unprinted" {% if print_filter=='unprinted' %}selected{% endif %}>لم تُطبع بعد</option>
+            </select>
+        </div>
+        <div class="col-md-2"><button class="btn btn-primary w-100"><i class="fas fa-filter"></i> تطبيق</button></div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="button" onclick="window.print()" class="btn btn-outline-secondary w-100"><i class="fas fa-print"></i> طباعة</button>
+            <a href="{{ url_for('reports.sales_pdf', **request.args) }}" class="btn btn-outline-danger w-100"><i class="fas fa-file-pdf"></i> PDF</a>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="kpi-card kpi-blue"><div class="kpi-label">إجمالي المبيعات</div><div class="kpi-value">{{ money(stats.total) }}</div><div class="kpi-sub">{{ stats.cnt }} فاتورة</div></div></div>
+    <div class="col-md-3"><div class="kpi-card kpi-green"><div class="kpi-label">المقبوضات النقدية</div><div class="kpi-value">{{ money(stats.cash) }}</div></div></div>
+    <div class="col-md-3"><div class="kpi-card kpi-red"><div class="kpi-label">دين</div><div class="kpi-value">{{ money(stats.inst) }}</div></div></div>
+    <div class="col-md-3"><div class="kpi-card kpi-cyan"><div class="kpi-label">صافي الربح (بدون رأس المال)</div><div class="kpi-value">{{ money(net_profit) }}</div></div></div>
+</div>
+
+<div class="card p-3 mb-4">
+    <h6><i class="fas fa-chart-line"></i> اتجاه المبيعات في هذه الفترة</h6>
+    <canvas id="salesTrendChart" height="80"></canvas>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead><tr><th>رقم الفاتورة</th><th>الزبون</th><th>الكاشير</th><th>الدفع</th><th>الإجمالي</th><th>نقد</th><th>دين</th><th>التاريخ</th><th></th></tr></thead>
+            <tbody>
+            {% for inv in invoices %}
+            <tr>
+                <td><strong>{{ inv.invoice_number }}</strong></td>
+                <td>{{ inv.customer_name or 'زبون نقدي' }}</td>
+                <td>{{ inv.cashier or '' }}</td>
+                <td><span class="badge bg-{{ 'success' if inv.payment_type=='cash' else 'warning' }}">{{ inv.payment_type }}</span></td>
+                <td>{{ money(inv.total_amount) }}</td>
+                <td>{{ money(inv.cash_amount) }}</td>
+                <td>{{ money(inv.installment_amount) }}</td>
+                <td>{{ inv.created_at[:16] }}</td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-view-invoice="{{ inv.invoice_number or inv.id }}" title="عرض الفاتورة">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" class="text-center text-muted py-4">لا توجد فواتير في هذه الفترة</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script>
+$.get('/api/reports/sales-chart', { days: 90 }, function(res) {
+    if (!res.success) return;
+    new Chart(document.getElementById('salesTrendChart'), {
+        type: 'bar',
+        data: {
+            labels: res.labels,
+            datasets: [
+                { label: 'نقد', data: res.cash, backgroundColor: '#1a7f4e' },
+                { label: 'دين', data: res.debt, backgroundColor: '#dc3545' },
+            ]
+        },
+        options: { responsive: true, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+    });
+});
+</script>
+{% endblock %}

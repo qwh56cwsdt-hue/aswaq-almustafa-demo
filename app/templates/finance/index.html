@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "macros.html" import money, settings_btn %}
+{% block page_title %}الحسابات والمالية{% endblock %}
+{% block page_settings %}{{ settings_btn('general') }}{% endblock %}
+{% block content %}
+<form method="get" class="card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="small">من تاريخ</label><input type="date" name="from" class="form-control" value="{{ date_from }}"></div>
+        <div class="col-md-3"><label class="small">إلى تاريخ</label><input type="date" name="to" class="form-control" value="{{ date_to }}"></div>
+        <div class="col-md-2"><button class="btn btn-primary w-100">تطبيق الفلترة</button></div>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="kpi-card kpi-blue"><div class="kpi-label">إجمالي المبيعات</div><div class="kpi-value">{{ money(summary.total_sales) }}</div></div></div>
+    <div class="col-md-3"><div class="kpi-card kpi-green"><div class="kpi-label">المقبوضات النقدية</div><div class="kpi-value">{{ money(summary.cash_collected) }}</div></div></div>
+    <div class="col-md-3"><div class="kpi-card kpi-red"><div class="kpi-label">ديون الزبائن</div><div class="kpi-value">{{ money(summary.installments_outstanding) }}</div></div></div>
+    <div class="col-md-3"><div class="kpi-card kpi-cyan"><div class="kpi-label">صافي الربح (بدون رأس المال)</div><div class="kpi-value">{{ money(summary.net_profit) }}</div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="kpi-card kpi-red"><div class="kpi-label">نسبة الديون من المبيعات</div><div class="kpi-value">{{ summary.debt_ratio }}%</div></div></div>
+    <div class="col-md-9 d-flex align-items-center gap-2 flex-wrap">
+        <a href="{{ url_for('reports.overdue') }}" class="btn btn-outline-danger"><i class="fas fa-user-clock"></i> المتأخرين</a>
+        <a href="{{ url_for('reports.due_invoices') }}" class="btn btn-outline-warning"><i class="fas fa-file-invoice-dollar"></i> فواتير مستحقة التسديد</a>
+        <a href="{{ url_for('reports.vouchers') }}" class="btn btn-outline-info"><i class="fas fa-receipt"></i> السندات</a>
+        <a href="{{ url_for('reports.daily_till') }}" class="btn btn-outline-secondary"><i class="fas fa-cash-register"></i> القاصة اليومية / المطابقة</a>
+        <a href="{{ url_for('finance.budget') }}" class="btn btn-outline-primary"><i class="fas fa-balance-scale"></i> الموازنة</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    {% for acc in summary.accounts %}
+    <div class="col-md-3 col-sm-6">
+        <a href="{{ url_for('finance.account_detail', account_key=acc.key, from=date_from, to=date_to) }}" class="account-card text-decoration-none">
+            <div class="account-icon" style="background:{{ acc.color }}20;color:{{ acc.color }}"><i class="fas {{ acc.icon }}"></i></div>
+            <div class="account-body">
+                <div class="account-name">{{ acc.name }}</div>
+                <div class="account-value">{{ money(acc.value) }}</div>
+                <span class="account-type badge">{{ acc.type }}</span>
+            </div>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "macros.html" import money %}
+{% block page_title %}الموازنة الشهرية{% endblock %}
+{% block content %}
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6>هدف المبيعات لهذا الشهر</h6>
+            <div class="value fs-3 mb-1">{{ money(actual_sales) }} <span class="text-muted fs-6">/ {{ money(sales_target) }}</span></div>
+            {% if sales_pct is not none %}
+            <div class="progress" style="height:10px">
+                <div class="progress-bar bg-{{ 'success' if sales_pct >= 100 else 'primary' }}" style="width: {{ sales_pct if sales_pct <= 100 else 100 }}%"></div>
+            </div>
+            <div class="small text-muted mt-1">{{ sales_pct }}% من الهدف</div>
+            {% else %}
+            <div class="text-muted small">لم يتم تحديد هدف مبيعات بعد</div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6>سقف المصاريف لهذا الشهر</h6>
+            <div class="value fs-3 mb-1">{{ money(actual_expenses) }} <span class="text-muted fs-6">/ {{ money(expense_limit) }}</span></div>
+            {% if expense_pct is not none %}
+            <div class="progress" style="height:10px">
+                <div class="progress-bar bg-{{ 'danger' if expense_pct >= 100 else 'warning' }}" style="width: {{ expense_pct if expense_pct <= 100 else 100 }}%"></div>
+            </div>
+            <div class="small text-muted mt-1">{{ expense_pct }}% من السقف المحدد</div>
+            {% else %}
+            <div class="text-muted small">لم يتم تحديد سقف مصاريف بعد</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="card p-3 mt-3">
+    <h6>تعديل الموازنة</h6>
+    <form method="post" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="small">هدف المبيعات الشهري (د.ع)</label>
+            <input type="number" step="1" name="sales_target" class="form-control" value="{{ sales_target|int }}">
+        </div>
+        <div class="col-md-4">
+            <label class="small">سقف المصاريف الشهري (د.ع)</label>
+            <input type="number" step="1" name="expense_limit" class="form-control" value="{{ expense_limit|int }}">
+        </div>
+        <div class="col-md-2"><button class="btn btn-primary w-100">حفظ</button></div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block page_title %}الإعدادات{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-2"><a href="?category=general" class="btn btn-{{ 'primary' if category=='general' else 'outline-primary' }} w-100">عام</a></div>
+    <div class="col-md-2"><a href="?category=print" class="btn btn-{{ 'primary' if category=='print' else 'outline-primary' }} w-100">الطباعة</a></div>
+    <div class="col-md-2"><a href="?category=sync" class="btn btn-{{ 'primary' if category=='sync' else 'outline-primary' }} w-100">المزامنة</a></div>
+    <div class="col-md-2"><a href="{{ url_for('settings.backup_page') }}" class="btn btn-outline-success w-100">نسخ احتياطي</a></div>
+    <div class="col-md-2"><a href="{{ url_for('settings.errors') }}" class="btn btn-outline-danger w-100">الأعطال</a></div>
+    <div class="col-md-2"><a href="{{ url_for('settings.audit_log') }}" class="btn btn-outline-secondary w-100">سجل النشاط</a></div>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><a href="{{ url_for('settings.promotions') }}" class="card p-3 text-decoration-none text-dark text-center"><i class="fas fa-tags"></i> العروض</a></div>
+    <div class="col-md-3"><a href="{{ url_for('settings.quick_keys') }}" class="card p-3 text-decoration-none text-dark text-center"><i class="fas fa-keyboard"></i> الأزرار السريعة</a></div>
+    <div class="col-md-3"><a href="{{ url_for('sync.index') }}" class="card p-3 text-decoration-none text-dark text-center"><i class="fas fa-cloud"></i> المزامنة ({{ pending_sync }})</a></div>
+    <div class="col-md-3"><a href="{{ url_for('settings.updates_page') }}" class="card p-3 text-decoration-none text-dark text-center"><i class="fas fa-cloud-download-alt"></i> التحديثات</a></div>
+    <div class="col-md-3"><a href="{{ url_for('pos.customer_display') }}" target="_blank" class="card p-3 text-decoration-none text-dark text-center"><i class="fas fa-tv"></i> شاشة الزبون</a></div>
+</div>
+{% if current_user.role == 'admin' %}
+<form method="post" action="{{ url_for('settings.save') }}">
+    <input type="hidden" name="category" value="{{ category }}">
+    <div class="card p-4">
+        {% if category == 'print' %}
+        <div class="mb-3">
+            <label>مقاس ورق الطابعة</label>
+            <select name="receipt_width_mm" class="form-select">
+                <option value="80" {% if settings_dict.get('receipt_width_mm') == '80' %}selected{% endif %}>80 ملم (عادي)</option>
+                <option value="58" {% if settings_dict.get('receipt_width_mm') == '58' %}selected{% endif %}>58 ملم (صغير)</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label>سطر إضافي على رأس الفاتورة (عنوان المحل مثلاً)</label>
+            <input type="text" name="receipt_header" class="form-control" value="{{ settings_dict.get('receipt_header', '') }}" placeholder="مثال: بغداد - الكرادة">
+        </div>
+        <div class="mb-3">
+            <label>هاتف المحل (يظهر بالفاتورة)</label>
+            <input type="text" name="store_phone" class="form-control" value="{{ settings_dict.get('store_phone', '') }}">
+        </div>
+        <div class="mb-3">
+            <label>رسالة أسفل الفاتورة</label>
+            <input type="text" name="receipt_footer" class="form-control" value="{{ settings_dict.get('receipt_footer', '') }}">
+        </div>
+        <div class="form-check mb-3">
+            <input type="checkbox" class="form-check-input" name="receipt_show_cashier" value="1" {% if settings_dict.get('receipt_show_cashier') == '1' %}checked{% endif %}>
+            <input type="hidden" name="receipt_show_cashier" value="0">
+            <label class="form-check-label">إظهار اسم الكاشير على الفاتورة</label>
+        </div>
+        {% else %}
+        {% set all_keys = {
+            'general': ['store_name','currency','default_alert_level','theme','low_margin_percent','dead_stock_days','loyalty_points_rate','auto_backup_on_close'],
+            'sync': ['sync_enabled','sync_server_url'],
+        } %}
+        {% for key in all_keys.get(category, all_keys.general) %}
+        <div class="mb-3">
+            <label>{{ key }}</label>
+            <input type="text" name="{{ key }}" class="form-control" value="{{ settings_dict.get(key, '') }}">
+        </div>
+        {% endfor %}
+        {% endif %}
+        <button type="submit" class="btn btn-primary">حفظ الإعدادات</button>
+    </div>
+</form>
+
+<div class="card p-3 mt-4 border-danger">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h6 class="text-danger mb-1"><i class="fas fa-exclamation-triangle"></i> منطقة خطر</h6>
+            <span class="text-muted small">تصفير كل المبيعات والديون والمصاريف (مع الإبقاء على المنتجات والزبائن والإعدادات)</span>
+        </div>
+        <a href="{{ url_for('settings.reset_page') }}" class="btn btn-outline-danger">تصفير النظام</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

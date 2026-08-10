@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block page_title %}الحضور والانصراف{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h5>تسجيل حضور/انصراف</h5>
+            <form method="post" action="{{ url_for('employees.check_in') }}" class="d-inline"><input type="hidden" name="user_id" value="{{ current_user.id }}"><button class="btn btn-success">حضور</button></form>
+            <form method="post" action="{{ url_for('employees.check_out') }}" class="d-inline ms-2"><input type="hidden" name="user_id" value="{{ current_user.id }}"><button class="btn btn-warning">انصراف</button></form>
+        </div>
+    </div>
+</div>
+<div class="card"><table class="table mb-0"><thead><tr><th>الموظف</th><th>التاريخ</th><th>حضور</th><th>انصراف</th></tr></thead>
+<tbody>{% for r in records %}<tr><td>{{ r.full_name }}</td><td>{{ r.work_date }}</td><td>{{ r.check_in[11:16] if r.check_in else '-' }}</td><td>{{ r.check_out[11:16] if r.check_out else '-' }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block page_title %}إرجاع واستبدال{% endblock %}
+{% block content %}
+<div class="card p-4" style="max-width:700px">
+    <label>رقم الفاتورة أو ID</label>
+    <div class="input-group mb-3">
+        <input type="text" id="invoice-query" class="form-control" placeholder="INV-...">
+        <button class="btn btn-primary" id="btn-load-invoice">تحميل</button>
+    </div>
+    <div id="invoice-details" style="display:none">
+        <table class="table" id="return-items-table"><thead><tr><th>المادة</th><th>الكمية</th><th>إرجاع</th></tr></thead><tbody></tbody></table>
+        <input type="text" id="return-reason" class="form-control mb-2" placeholder="سبب الإرجاع">
+        <button class="btn btn-warning" id="btn-process-return">تنفيذ الإرجاع</button>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+let currentInvoice = null;
+$('#btn-load-invoice').on('click', function() {
+    const q = $('#invoice-query').val();
+    $.get('/api/invoice/' + q.replace('INV-','').split('-')[0], function(res) {
+        if (!res.success) return;
+        currentInvoice = res;
+        const tbody = $('#return-items-table tbody').empty();
+        res.items.forEach(function(i) {
+            tbody.append(`<tr data-pid="${i.product_id}" data-price="${i.price}">
+                <td>${i.name}</td><td>${i.quantity}</td>
+                <td><input type="number" class="form-control return-qty" max="${i.quantity}" min="0" value="0" style="width:80px"></td></tr>`);
+        });
+        $('#invoice-details').show();
+    }).fail(function(){ alert('فاتورة غير موجودة'); });
+});
+$('#btn-process-return').on('click', function() {
+    const items = [];
+    $('#return-items-table tbody tr').each(function() {
+        const qty = parseFloat($(this).find('.return-qty').val());
+        if (qty > 0) items.push({ product_id: parseInt($(this).data('pid')), quantity: qty, price: parseFloat($(this).data('price')) });
+    });
+    if (!items.length) return alert('حدد كميات الإرجاع');
+    $.ajax({ url:'/api/return/process', method:'POST', contentType:'application/json',
+        data: JSON.stringify({ invoice_id: currentInvoice.invoice.id, items, reason: $('#return-reason').val() }),
+        success: function(){ alert('تم الإرجاع'); location.reload(); },
+        error: function(x){ alert(x.responseJSON?.error||'خطأ'); }
+    });
+});
+</script>
+{% endblock %}

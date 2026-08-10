@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "macros.html" import money, settings_btn %}
+{% block page_title %}حركة المخزون - {{ period }}{% endblock %}
+{% block page_settings %}{{ settings_btn('inventory') }}{% endblock %}
+{% block content %}
+<div class="mb-3 d-flex justify-content-between flex-wrap gap-2">
+    <div>
+        <a href="?period=daily" class="btn btn-{{ 'primary' if period=='daily' else 'outline-primary' }}">يومي</a>
+        <a href="?period=weekly" class="btn btn-{{ 'primary' if period=='weekly' else 'outline-primary' }}">أسبوعي</a>
+        <a href="?period=monthly" class="btn btn-{{ 'primary' if period=='monthly' else 'outline-primary' }}">شهري</a>
+    </div>
+    <a href="{{ url_for('inventory.audit_pdf', period=period) }}" class="btn btn-outline-danger"><i class="fas fa-file-pdf"></i> تحميل PDF</a>
+</div>
+<div class="row g-3 mb-3">
+    {% for s in summary %}
+    <div class="col"><div class="card stat-card"><div class="value">{{ s.cnt }}</div><div class="label">{{ s.movement_type }}</div></div></div>
+    {% endfor %}
+</div>
+<div class="card">
+    <table class="table table-sm mb-0">
+        <thead><tr><th>التاريخ</th><th>المادة</th><th>النوع</th><th>الكمية</th><th>المستخدم</th><th>ملاحظات</th></tr></thead>
+        <tbody>
+        {% for m in movements %}
+        <tr><td>{{ m.created_at[:16] }}</td><td>{{ m.product_name }}</td><td>{{ m.movement_type }}</td><td>{{ m.quantity }}</td><td>{{ m.user_name or '' }}</td><td>{{ m.notes or '' }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

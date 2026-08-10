@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "macros.html" import money %}
+{% block page_title %}الأكثر مبيعاً{% endblock %}
+{% block content %}
+<div class="mb-3 d-flex justify-content-between flex-wrap gap-2">
+    <div>
+        <a href="?period=daily" class="btn btn-{{ 'primary' if period=='daily' else 'outline-primary' }}">يومي</a>
+        <a href="?period=weekly" class="btn btn-{{ 'primary' if period=='weekly' else 'outline-primary' }}">أسبوعي</a>
+        <a href="?period=monthly" class="btn btn-{{ 'primary' if period=='monthly' else 'outline-primary' }}">شهري</a>
+    </div>
+    <a href="{{ url_for('reports.top_products_pdf', period=period) }}" class="btn btn-outline-danger"><i class="fas fa-file-pdf"></i> تحميل PDF</a>
+</div>
+<div class="card"><table class="table mb-0"><thead><tr><th>#</th><th>المادة</th><th>الكمية</th><th>الإيراد</th><th>الربح</th></tr></thead>
+<tbody>{% for p in products %}<tr><td>{{ loop.index }}</td><td>{{ p.name }}</td><td>{{ p.qty|int }}</td><td>{{ money(p.revenue) }}</td><td>{{ money(p.profit) }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

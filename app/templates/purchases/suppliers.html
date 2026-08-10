@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block page_title %}الموردين{% endblock %}
+{% block content %}
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h5>إضافة مورد</h5>
+            <form method="post">
+                <input type="text" name="name" class="form-control mb-2" placeholder="الاسم" required>
+                <input type="text" name="phone" class="form-control mb-2" placeholder="الهاتف">
+                <input type="text" name="address" class="form-control mb-2" placeholder="العنوان">
+                <textarea name="notes" class="form-control mb-2" placeholder="ملاحظات"></textarea>
+                <button type="submit" class="btn btn-primary w-100">حفظ</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card">
+            <table class="table mb-0">
+                <thead><tr><th>الاسم</th><th>الهاتف</th><th>العنوان</th></tr></thead>
+                <tbody>{% for s in suppliers %}<tr><td>{{ s.name }}</td><td>{{ s.phone or '-' }}</td><td>{{ s.address or '-' }}</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "macros.html" import money %}
+{% block page_title %}المتأخرين عن السداد{% endblock %}
+{% block content %}
+<div class="mb-3 text-start"><a href="{{ url_for('reports.overdue_pdf') }}" class="btn btn-outline-danger"><i class="fas fa-file-pdf"></i> تحميل PDF</a></div>
+<div class="card">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>الزبون</th><th>الهاتف</th><th>المتبقي</th><th>تاريخ الاستحقاق</th><th>عدد أيام التأخير</th><th></th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+        <tr class="{{ 'table-danger' if r.days_overdue > 30 else '' }}">
+            <td><a href="{{ url_for('customers.detail', customer_id=r.id) }}">{{ r.name }}</a></td>
+            <td>{{ r.phone or '-' }}</td>
+            <td>{{ money(r.remaining) }}</td>
+            <td>{{ r.due_date }}</td>
+            <td><span class="badge bg-danger">{{ r.days_overdue }} يوم</span></td>
+            <td><a href="{{ url_for('customers.detail', customer_id=r.id) }}" class="btn btn-sm btn-outline-success">تسديد</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">لا يوجد متأخرون - كل الديون بموعدها</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
