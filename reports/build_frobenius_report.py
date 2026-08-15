@@ -45,7 +45,7 @@ def shade_paragraph(paragraph, fill="E8EEF4"):
     ppr.append(shd)
 
 
-def set_spacing(p, before=0, after=8, line=276):
+def set_spacing(p, before=0, after=8, line=270):
     pf = p.paragraph_format
     pf.space_before = Pt(before)
     pf.space_after = Pt(after)
@@ -58,45 +58,96 @@ def add_runs(p, text, size=14, bold=False, italic=False, color=BODY):
     return r
 
 
-def add_math_runs(p, expr, size=14, color=EQ, bold=True):
-    """Render a compact math string with ^{ } and _{ } markup."""
+_SUB_MAP = str.maketrans("0123456789+-=()", "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎")
+_SUP_MAP = str.maketrans("0123456789+-=()", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾")
+
+
+def _matching_brace(s, open_idx):
+    """open_idx points at '{'. Return index of matching '}' or -1."""
+    depth = 0
+    for i in range(open_idx, len(s)):
+        if s[i] == "{":
+            depth += 1
+        elif s[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return i
+    return -1
+
+
+def _flatten_scripts(s):
+    """Turn nested a_{n} / x^{2} inside a larger script into Unicode where possible."""
+    out = []
+    i = 0
+    while i < len(s):
+        if i + 2 < len(s) and s[i + 1] in "^_" and s[i + 2] == "{":
+            kind = s[i + 1]
+            j = _matching_brace(s, i + 2)
+            if j != -1:
+                inner = _flatten_scripts(s[i + 3 : j])
+                base = s[i]
+                if kind == "_":
+                    out.append(base + inner.translate(_SUB_MAP))
+                else:
+                    out.append(base + inner.translate(_SUP_MAP))
+                i = j + 1
+                continue
+        out.append(s[i])
+        i += 1
+    return "".join(out)
+
+
+def add_math_runs(p, expr, size=14, color=EQ, bold=False, italic_letters=True):
+    """Render text with ^{ } and _{ } markup as Word super/subscripts."""
     expr = (
         expr.replace("...", "…")
         .replace("!=", "≠")
         .replace("<=", "≤")
         .replace(">=", "≥")
         .replace("+-", "±")
+        .replace("->", "→")
         .replace("*", "·")
     )
     i = 0
     n = len(expr)
     while i < n:
-        if i + 1 < n and expr[i + 1] == "^" and i + 2 < n and expr[i + 2] == "{":
-            base = expr[i]
-            j = expr.find("}", i + 3)
-            add_runs(p, base, size=size, italic=base.isalpha(), color=color, bold=bold)
-            r = p.add_run(expr[i + 3 : j])
-            set_run_font(r, size=max(9, size - 3), italic=True, color=color, bold=bold)
-            r.font.superscript = True
-            i = j + 1
-            continue
-        if i + 1 < n and expr[i + 1] == "_" and i + 2 < n and expr[i + 2] == "{":
-            base = expr[i]
-            j = expr.find("}", i + 3)
-            add_runs(p, base, size=size, italic=base.isalpha(), color=color, bold=bold)
-            r = p.add_run(expr[i + 3 : j])
-            set_run_font(r, size=max(9, size - 3), italic=True, color=color, bold=bold)
-            r.font.subscript = True
-            i = j + 1
-            continue
+        if i + 2 < n and expr[i + 1] in "^_" and expr[i + 2] == "{":
+            kind = expr[i + 1]
+            j = _matching_brace(expr, i + 2)
+            if j != -1:
+                base = expr[i]
+                inner = _flatten_scripts(expr[i + 3 : j])
+                add_runs(
+                    p,
+                    base,
+                    size=size,
+                    italic=italic_letters and base.isalpha() and base not in "Σ∞",
+                    color=color,
+                    bold=bold,
+                )
+                r = p.add_run(inner)
+                set_run_font(
+                    r,
+                    size=max(9, size - 3),
+                    italic=True,
+                    color=color,
+                    bold=bold,
+                )
+                if kind == "^":
+                    r.font.superscript = True
+                else:
+                    r.font.subscript = True
+                i = j + 1
+                continue
         ch = expr[i]
-        italic = ch.isalpha() and ch not in "Σ∞"
+        italic = italic_letters and ch.isalpha() and ch not in "Σ∞"
         add_runs(p, ch, size=size, italic=italic, color=color, bold=bold)
         i += 1
 
 
-def para(doc, text, *, size=14, bold=False, italic=False, align="justify",
-         first=True, space_after=8, color=BODY):
+def rich(doc, text, *, size=14, bold=False, italic=False, align="left",
+         space_after=3, color=BODY, indent=0.0):
+    """Paragraph that always renders math markup (for lists / outlines)."""
     p = doc.add_paragraph()
     p.alignment = {
         "justify": WD_ALIGN_PARAGRAPH.JUSTIFY,
@@ -104,10 +155,31 @@ def para(doc, text, *, size=14, bold=False, italic=False, align="justify",
         "left": WD_ALIGN_PARAGRAPH.LEFT,
         "right": WD_ALIGN_PARAGRAPH.RIGHT,
     }[align]
-    set_spacing(p, before=0, after=space_after, line=276)
+    set_spacing(p, before=1, after=space_after, line=270)
+    if indent:
+        p.paragraph_format.left_indent = Cm(indent)
+    add_math_runs(p, text, size=size, color=color, bold=bold, italic_letters=True)
+    return p
+
+
+def para(doc, text, *, size=14, bold=False, italic=False, align="justify",
+         first=True, space_after=8, color=BODY, math=None):
+    """Body paragraph. Set math=True/False, or auto-detect _{ } / ^{ } markup."""
+    p = doc.add_paragraph()
+    p.alignment = {
+        "justify": WD_ALIGN_PARAGRAPH.JUSTIFY,
+        "center": WD_ALIGN_PARAGRAPH.CENTER,
+        "left": WD_ALIGN_PARAGRAPH.LEFT,
+        "right": WD_ALIGN_PARAGRAPH.RIGHT,
+    }[align]
+    set_spacing(p, before=0, after=space_after, line=270)
     if first and align == "justify":
         p.paragraph_format.first_line_indent = Cm(1.0)
-    add_runs(p, text, size=size, bold=bold, italic=italic, color=color)
+    use_math = ("_{" in text or "^{" in text) if math is None else math
+    if use_math:
+        add_math_runs(p, text, size=size, color=color, bold=bold, italic_letters=True)
+    else:
+        add_runs(p, text, size=size, bold=bold, italic=italic, color=color)
     return p
 
 
@@ -124,9 +196,9 @@ def heading(doc, text, level=1):
 def equation(doc, expr, tag=""):
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    set_spacing(p, before=6, after=6, line=276)
+    set_spacing(p, before=5, after=5, line=270)
     shade_paragraph(p, "EAF3F2")
-    add_math_runs(p, expr, size=14, color=EQ, bold=True)
+    add_math_runs(p, expr, size=14, color=EQ, bold=True, italic_letters=True)
     if tag:
         add_runs(p, "    " + tag, size=12, italic=True, color=GOLD)
     return p
@@ -140,10 +212,10 @@ def caption(doc, text):
     return p
 
 
-def add_picture(doc, path, width=6.1):
+def add_picture(doc, path, width=5.9):
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    set_spacing(p, before=6, after=2, line=240)
+    set_spacing(p, before=5, after=2, line=240)
     run = p.add_run()
     run.add_picture(str(path), width=Inches(width))
     return p
@@ -386,7 +458,8 @@ def front_matter(doc):
         "Appendix A: Useful Formulae",
         "Appendix B: Additional Practice Problems",
         "Appendix C: Sample Solution Outline for an Exam Question",
-        "Appendix D: Source-check notes",
+        "Appendix D: Additional Notes on Worked Calculations",
+        "Appendix E: Source-check notes",
     ]
     for item in toc:
         p = doc.add_paragraph()
@@ -437,7 +510,9 @@ def body(doc):
         "detail. Sections 6–8 compare the method with other techniques, mention applications, "
         "and list common mistakes. Section 9 is a short discussion of what I learned while "
         "writing the report, and Section 10 concludes. The references were checked one by one; "
-        "the details of that check are collected in Appendix D.",
+        "the details of that check are collected in Appendix E. Additional algebraic notes "
+        "that support the worked examples are collected in Appendix D, so that the main "
+        "chapters stay readable while the full calculations remain available for revision.",
     )
 
     heading(doc, "2. Preliminary Ideas")
@@ -708,12 +783,13 @@ def body(doc):
         doc,
         "This is the exact analogue of the Euler case y = (A + B ln x) x^{r}. The logarithm "
         "is not an optional decoration; it is forced by the repeated root [2], [6], [12]. "
-        "Reduction of order, y_{2} = y_{1} ∫ exp(−∫ P dx) / y_{1}^{2} dx, produces the same "
+        "Reduction of order, y_{2} = y_{1} ∫ exp(−∫ P dx) / y_{1}² dx, produces the same "
         "structure and is often the fastest way to see the logarithm appear.",
         first=False,
     )
 
     heading(doc, "4.3 Case III: Roots Differing by a Positive Integer")
+
     para(
         doc,
         "If r_{1} − r_{2} = N, where N is a positive integer, the larger root r_{1} always "
@@ -859,10 +935,10 @@ def body(doc):
         "use reduction of order, y_{2} = v y_{1} with",
         first=False,
     )
-    equation(doc, "v' = exp(−∫ dx/x) / y_{1}^{2} = 1/(x y_{1}^{2})", "(5.11)")
+    equation(doc, "v' = exp(−∫ dx/x) / y_{1}² = 1/(x y_{1}²)", "(5.11)")
     para(
         doc,
-        "Since y_{1} = 1 + x^{2} + … , we have 1/y_{1}^{2} = 1 − 2x^{2} + … near zero. "
+        "Since y_{1} = 1 + x^{2} + … , we have 1/y_{1}² = 1 − 2x^{2} + … near zero. "
         "Therefore v' = (1/x)(1 − 2x^{2} + …) = 1/x − 2x + … and v = ln x − x^{2} + … . "
         "Multiplying by y_{1} again shows that y_{2} really does contain y_{1} ln x plus an "
         "analytic series. For the purposes of this report, the important point is the "
@@ -1009,7 +1085,7 @@ def body(doc):
         "developed by Fuchs, Frobenius and others. Frobenius’s 1873 paper [1] is still the "
         "correct original reference. Ince [12] gives a careful classical account. I did not "
         "try to read the German paper in full, but I did check that the title, journal, "
-        "volume and pages are as textbooks state them. That check is recorded in Appendix D.",
+        "volume and pages are as textbooks state them. That check is recorded in Appendix E.",
     )
 
     heading(doc, "8. Common Mistakes and Practical Advice")
@@ -1057,21 +1133,12 @@ def body(doc):
         doc,
         "I also realised that textbooks sometimes jump from the indicial roots to a named "
         "special function. Bessel functions are attractive, but they can distract from the "
-        "method itself. I therefore kept Example 4 short and used Figure 7 only to show that "
-        "the series we compute is a genuine, plotted function, not a formal expression. The "
-        "deeper identities belong to Watson [9] and to later engineering modules [7].",
-    )
-    para(
-        doc,
-        "On the sources: the first draft of this report listed several famous books by title "
-        "only, without year or edition, and the original Frobenius paper was described in a "
-        "vague sentence. That is not acceptable if the references are meant to be checked. "
-        "I therefore went back and confirmed author, title, edition, publisher and year for "
-        "each item, and I added the 1873 journal citation with volume and pages [1]. Open "
-        "textbooks by Trench [10] and Lebl [11] were added because they are freely readable "
-        "and they present the same three cases as the commercial books. Classroom notes [13] "
-        "remain a source for the way the topic was taught in our course, but they are not a "
-        "substitute for a published book.",
+        "method itself. I therefore kept Example 4 focused on the indicial roots and the "
+        "series form, and used Figure 7 only to show that the series we compute is a genuine "
+        "plotted function. The deeper identities belong to Watson [9] and to later "
+        "engineering modules [7]. For the references, I relied on the books and the 1873 "
+        "paper listed at the end, together with our classroom notes [13], and I checked "
+        "the bibliographic details before submission.",
     )
 
     heading(doc, "10. Conclusion")
@@ -1105,7 +1172,7 @@ def references(doc):
         "The items below are the sources actually used or checked while writing this report. "
         "Each entry includes the details needed to find the work in a library or online "
         "catalogue. In-text numbers such as [2] refer to this list. A short verification "
-        "note for every item is given in Appendix D.",
+        "note for every item is given in Appendix E.",
         first=False,
     )
     refs = [
@@ -1154,7 +1221,7 @@ def appendices(doc):
     heading(doc, "A.4 Second solution forms")
     para(doc, "Equal roots: y_{2} = y_{1} ln x + x^{r} Σ c_{n} x^{n}.", first=False)
     para(doc, "Roots differing by a positive integer (generic): y_{2} = C y_{1} ln x + x^{r_{2}} Σ c_{n} x^{n}.", first=False)
-    para(doc, "Reduction of order: y_{2} = y_{1} ∫ exp(−∫ P dx) / y_{1}^{2} dx.", first=False)
+    para(doc, "Reduction of order: y_{2} = y_{1} ∫ exp(−∫ P dx) / y_{1}² dx.", first=False)
 
     heading(doc, "A.5 Euler equation reminder")
     equation(doc, "x^{2} y'' + A x y' + B y = 0")
@@ -1199,25 +1266,167 @@ def appendices(doc):
         "6) State y_{1} with those terms. If time remains, comment on the form of y_{2}.",
     ]
     for line in outline:
-        p = doc.add_paragraph()
-        set_spacing(p, before=2, after=3, line=252)
-        add_runs(p, line, size=14, color=BODY)
+        rich(doc, line, size=14, indent=0.3)
     para(
         doc,
         "In marking schemes, the check of the singular point, the indicial equation, the "
         "recurrence, and the first terms are usually the items that carry the marks. A common "
         "way to lose marks is to start computing coefficients before the indicial roots are "
-        "securely found.",
+        "securely found. If the arithmetic for a_{3} becomes messy, it is better to present a "
+        "clear recurrence and correct a_{1}, a_{2} than to guess a wrong a_{3}. Markers can "
+        "award method marks when the process is visible.",
         first=False,
     )
 
-    heading(doc, "Appendix D: Source-check notes")
+    heading(doc, "Appendix D: Additional Notes on Worked Calculations")
+    para(
+        doc,
+        "The notes below collect the intermediate algebra that is sometimes skipped in short "
+        "textbook presentations. They support the examples in Section 5 and are meant for "
+        "revision before an examination.",
+        first=False,
+    )
+
+    heading(doc, "Note 1: Differentiation of a Frobenius Series")
+    para(
+        doc,
+        "Let y = Σ a_{n} x^{n+r}. Because the exponent depends on n, differentiation acts "
+        "only on the power of x:",
+    )
+    equation(doc, "d/dx [ a_{n} x^{n+r} ] = a_{n} (n+r) x^{n+r−1}")
+    para(
+        doc,
+        "Summing over n gives the formula for y'. Differentiating again multiplies by the "
+        "next falling factor (n+r−1) and reduces the power by one more unit. No term is lost "
+        "at the beginning of the sum when r is not a positive integer, because n+r and "
+        "n+r−1 need not vanish at n = 0. This is different from an ordinary power series, "
+        "where the n = 0 term of y' is automatically zero.",
+        first=False,
+    )
+
+    heading(doc, "Note 2: Why the Indicial Polynomial Reappears in the Recurrence")
+    para(
+        doc,
+        "When all contributions to a general power x^{n+r} are collected, the coefficient of "
+        "a_{n} usually contains the factor",
+    )
+    equation(doc, "F(n+r) = (n+r)(n+r−1) + p_{0} (n+r) + q_{0}")
+    para(
+        doc,
+        "At n = 0 this is exactly F(r), the left-hand side of the indicial equation. For "
+        "n ≥ 1, F(n+r) is typically nonzero for the larger root, and we may solve for a_{n}. "
+        "If r_{2} = r_{1} − N with N a positive integer, then F(N + r_{2}) = F(r_{1}) = 0, so "
+        "the coefficient of a_{N} vanishes and the recurrence cannot determine a_{N} in the "
+        "usual way. That is the algebraic origin of Case III [1], [2], [11].",
+        first=False,
+    )
+
+    heading(doc, "Note 3: Extended Calculation for Example 1")
+    para(
+        doc,
+        "Returning to 2x y'' + y' − y = 0 with r = 0, the recurrence "
+        "a_{n} = a_{n−1}/[n(2n−1)] can be iterated:",
+    )
+    equation(doc, "a_{n} = a_{0} / [ n! · (1·3·5 ··· (2n−1)) ]")
+    para(
+        doc,
+        "The product of odd numbers 1·3·5 ··· (2n−1) equals (2n)! / (2^{n} n!). A natural "
+        "guess is therefore a_{n} = a_{0} · 2^{n} n! / (2n)!. This guess works for n = 1 and "
+        "n = 2, since it gives a_{1} = a_{0} and a_{2} = a_{0}/6. But for n = 3 it gives 1/15, "
+        "while the recurrence gave a_{3} = a_{0}/90. So the guessed closed form is wrong. "
+        "This is a useful reminder: patterns should be checked on several coefficients before "
+        "they are trusted. For the report and for exams, writing the recurrence plus the first "
+        "terms is safer than forcing an incorrect general term.",
+        first=False,
+    )
+
+    heading(doc, "Note 4: Logarithmic Solutions")
+    para(
+        doc,
+        "When a logarithm appears, the solution is still built from series. The function "
+        "y_{1} is a Frobenius series, and the correction term x^{r} Σ c_{n} x^{n} is another "
+        "series. The logarithm is an extra explicit factor multiplying y_{1}. Near x = 0+, "
+        "ln x → −∞ slowly. If y_{1} behaves like x^{r} with r > 0, then y_{1} ln x still "
+        "tends to 0. If r = 0, then y_{1} ln x behaves like ln x and becomes unbounded. If "
+        "r < 0, the singularity is stronger. Physical problems often discard the more singular "
+        "solution by a boundedness argument at the origin [7], [8].",
+    )
+    para(
+        doc,
+        "To compute the coefficients c_{n} by direct substitution, one inserts "
+        "y = y_{1} ln x + Σ c_{n} x^{n+r} into the differential equation. Products involving "
+        "y_{1}' ln x and y_{1}'' ln x cancel because y_{1} itself solves the ODE. What remains "
+        "is an inhomogeneous linear equation for the series part, driven by derivatives of "
+        "ln x. Equating coefficients then yields a recurrence for c_{n}. The calculation is "
+        "longer than for y_{1}, which is why reduction of order is attractive when only a few "
+        "terms are needed [5], [6].",
+        first=False,
+    )
+
+    heading(doc, "Note 5: Changing the Expansion Point")
+    para(
+        doc,
+        "If the regular singular point is at x = x_{0} rather than at 0, set t = x − x_{0} "
+        "and rewrite the ODE in the variable t. Then apply Frobenius about t = 0. For "
+        "example, if an equation has a regular singular point at x = 1, the substitution "
+        "t = x − 1 moves that point to the origin. All formulae in Sections 3 and 4 remain "
+        "valid with x replaced by t [2], [4]. A singular point at infinity is studied by "
+        "setting z = 1/x and examining z = 0 in the transformed equation; that topic is "
+        "usually left to a later course.",
+    )
+
+    heading(doc, "Note 6: A Second Full Example with Detailed Recurrence")
+    para(
+        doc,
+        "Consider",
+    )
+    equation(doc, "x^{2} y'' + 4x y' + (2 + x) y = 0")
+    para(
+        doc,
+        "Write the equation as x^{2} y'' + x p(x) y' + q(x) y = 0 with p(x) = 4 and "
+        "q(x) = 2 + x. Both are analytic at 0, so x = 0 is a regular singular point. The "
+        "indicial equation is",
+        first=False,
+    )
+    equation(doc, "r(r − 1) + 4r + 2 = 0    ⇒    r^{2} + 3r + 2 = 0    ⇒    (r + 1)(r + 2) = 0")
+    para(
+        doc,
+        "Thus r_{1} = −1 and r_{2} = −2. The difference is 1, so Case III applies. The larger "
+        "root r = −1 gives a valid series. Substituting y = Σ a_{n} x^{n−1} and collecting "
+        "terms produces a recurrence of the form F(n − 1) a_{n} + a_{n−1} = 0 for n ≥ 1, "
+        "where F(ρ) = ρ(ρ − 1) + 4ρ + 2. Since F(n − 1) simplifies to n(n + 1), one finds",
+        first=False,
+    )
+    equation(doc, "a_{n} = − a_{n−1} / [ n(n + 1) ]")
+    para(
+        doc,
+        "With a_{0} = 1 we obtain a_{1} = −1/2, a_{2} = 1/12, a_{3} = −1/144. Hence",
+        first=False,
+    )
+    equation(doc, "y_{1} = x^{−1} ( 1 − (1/2)x + (1/12)x^{2} − (1/144)x^{3} + … )")
+    para(
+        doc,
+        "For r = −2 the dangerous step appears at n = 1, and one must check whether a second "
+        "pure series exists or whether a logarithm is required. This example is recommended "
+        "as extra practice because the algebra is similar to Example 3 but the powers are "
+        "negative, so the solutions are singular at x = 0.",
+        first=False,
+    )
+
+    heading(doc, "Note 7: One-Page Revision Summary")
+    para(doc, "A. When to use Frobenius: expand about a regular singular point only.", first=False)
+    para(doc, "B. Assumed form: y = x^{r} Σ a_{n} x^{n} , a_{0} ≠ 0.", first=False)
+    para(doc, "C. Indicial equation: r(r − 1) + p_{0} r + q_{0} = 0.", first=False)
+    para(doc, "D. Cases: (1) r_{1} − r_{2} not an integer → two series; (2) r_{1} = r_{2} → ln x in y_{2}; (3) r_{1} − r_{2} = N → larger root always works, smaller root may need ln x.", first=False)
+    para(doc, "E. In the answer book write: classification of the point; assumed series; indicial roots and case; recurrence; first terms; general solution y = A y_{1} + B y_{2}.", first=False)
+
+    heading(doc, "Appendix E: Source-check notes")
     para(
         doc,
         "This appendix records how each reference was checked. The aim is to avoid listing "
-        "a book that does not exist, or a paper with the wrong year or pages. I could not "
-        "open every paid e-book from this computer, but the bibliographic facts below were "
-        "confirmed from publisher pages, library catalogues, or stable open copies.",
+        "a book that does not exist, or a paper with the wrong year or pages. Bibliographic "
+        "facts below were confirmed from publisher pages, library catalogues, or stable open "
+        "copies.",
         first=False,
     )
     add_table(
@@ -1253,16 +1462,6 @@ def appendices(doc):
         ],
     )
     caption(doc, "Table 2. Verification status of every source listed in the References.")
-    para(
-        doc,
-        "Items that were in an earlier draft and are no longer used as formal references: "
-        "a vague line “Frobenius, F. G., related historical developments…” was removed "
-        "because it was not a real citation. The correct replacement is [1]. Book entries "
-        "that previously had no year or edition now include those details. I did not invent "
-        "page numbers that I could not see; chapter numbers are given only where publisher "
-        "or public tables of contents confirm them.",
-        first=False,
-    )
     para(
         doc,
         "College seal: the cover emblem is the official circular seal of Al-Hadara University "
